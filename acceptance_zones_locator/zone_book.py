@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""Zone book: one live set of untested bands per (lookback, zone floor) on the stitched tape.
+
+Rules, per rolling lookback lb, zone floor f and break % bp:
+  - Bands: each session's pick_places(z_all with done >= baseline_lb * f%), added at formation.
+  - Break: the first side whose volume strictly outside [lo, hi] since formation end reaches
+    break_volume_floor(origin-day baseline_lb, bp).
+  - Revisit: the first print back inside the band, entered from the break side, after the break.
+  - Entry: that revisit, however many sessions after the break (carry_age is recorded on the
+    trade so any carry rule is a filter on the output).
+  - Ladder: bands in the same (lb, f) book that formed by the revisit and have not been revisited
+    at their own break threshold, sorted by (lo, hi, session). Stop and target are the adjacent
+    ladder bands on the loss and profit side.
+  - Nothing crosses a calendar hole in the data (gap > MAX_GAP_DAYS between sessions).
+
+Each band's break and revisit are tracked incrementally on each new session's prints only.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from backtest_revisit import (  # noqa: E402
+    TradeResult,
+    break_volume_floor,
+    legs_from_stop_target,
+    pick_places,
+    session_at_index,
+    top_marks,
+)
+from backtest_revisit_stitched import (  # noqa: E402
+    OpenLeg,
+    continue_open_leg,
+    open_leg_key,
+    write_sweep_progress,
+)
+from session_volume import baselines_for_day, load_contracts_series  # noqa: E402
+from stitch_chain import IncrementalTape, list_session_dirs  # noqa: E402
+
+MAX_GAP_DAYS = 5
+NO_REVISIT = np.iinfo(np.int64).max
+
+UNTOUCHED, BROKEN, REVISITED = 0, 1, 2
+UP, DOWN = 0, 1
+
+
+def session_date(sdir: Path) -> dt.date:
+    return dt.date.fromisoformat(sdir.name)
+
+
+@dataclass
+class Book:
+    """Members of one (lookback, zone floor) book; tid has one column per break %."""
+
+    gid: list[int]
+    place: list[int]
+    done: list[int]
+    tid: list[list[int]]
+
+
+class ZoneBook:
+    def __init__(
+        self,
+        sessions: list[Path],
+        floors: list[int],
+        break_pcts: list[int],
+        lookbacks: list[int],
+    ) -> None:
+        self.sessions = sessions
+        self.floors = sorted(set(int(x) for x in floors))
+        self.break_pcts = sorted(set(int(x) for x in break_pcts))
+        self.lookbacks = sorted(set(int(x) for x in lookbacks))
+        self.contracts = load_contracts_series(sessions)
+        self.tape = IncrementalTape()
+        self.results: dict[tuple[int, int], list[TradeResult]] = {
+            (lb, bp): [] for lb in self.lookbacks for bp in self.break_pcts
+        }
+        self.open_q: dict[tuple[int, int], dict[tuple, OpenLeg]] = {k: {} for k in self.results}
+        self.reset()
+
+    # ---- state -------------------------------------------------------------------------------
+
+    def reset(self) -> None:
+        self.geo_key: dict[tuple, int] = {}
+        self.geo_lo: list[int] = []
+        self.geo_hi: list[int] = []
+        self.geo_fe: list[int] = []
+        self.geo_si: list[int] = []
+        self.geo_marks: list[list[int]] = []
+        self.trk_key: dict[tuple[int, int], int] = {}
+        self.t_gid = np.zeros(0, dtype=np.int64)
+        self.t_T = np.zeros(0, dtype=np.int64)
+        self.t_cup = np.zeros(0, dtype=np.int64)
+        self.t_cdn = np.zeros(0, dtype=np.int64)
+        self.t_state = np.zeros(0, dtype=np.int8)
+        self.t_exc = np.zeros(0, dtype=np.int8)
+        self.t_exc_end = np.zeros(0, dtype=np.int64)
+        self.t_rev = np.zeros(0, dtype=np.int64)
+        self.t_break_si = np.zeros(0, dtype=np.int64)
+        self.books: dict[tuple[int, int], Book] = {
+            (lb, f): Book([], [], [], []) for lb in self.lookbacks for f in self.floors
+        }
+
+    def _add_geometry(self, si: int, row, off: int) -> int:
+        key = (si, int(row.lo), int(row.hi), int(row.a), int(row.b))
+        gid = self.geo_key.get(key)
+        if gid is None:
+            gid = len(self.geo_lo)
+            self.geo_key[key] = gid
+            self.geo_lo.append(int(row.lo))
+            self.geo_hi.append(int(row.hi))
+            self.geo_fe.append(int(row.b) + off)
+            self.geo_si.append(si)
+            self.geo_marks.append(
+                top_marks(self.tape.p, self.tape.sz, int(row.a) + off, int(row.b) + off, 2)
+            )
+        return gid
+
+    def register_session(self, si: int, sdir: Path) -> list[int]:
+        """Add today's bands to every book; return ids of tracks created today."""
+        off = self.tape.offset(sdir.name)
+        z_all = pd.read_csv(sdir / "z_all.csv")
+        bl = baselines_for_day(self.contracts, si, self.lookbacks)
+        n0 = len(self.t_gid)
+        new_gid: list[int] = []
+        new_T: list[int] = []
+        for lb in self.lookbacks:
+            thresholds = [break_volume_floor(bl[lb], bp) for bp in self.break_pcts]
+            for f in self.floors:
+                z = z_all[z_all["done"] >= int(bl[lb] * f / 100)]
+                if z.empty:
+                    continue
+                places = pick_places(z).sort_values(["lo", "hi"], kind="mergesort")
+                book = self.books[(lb, f)]
+                for place_i, row in enumerate(places.itertuples(), start=1):
+                    gid = self._add_geometry(si, row, off)
+                    tids = []
+                    for T in thresholds:
+                        tid = self.trk_key.get((gid, T))
+                        if tid is None:
+                            tid = n0 + len(new_gid)
+                            self.trk_key[(gid, T)] = tid
+                            new_gid.append(gid)
+                            new_T.append(T)
+                        tids.append(tid)
+                    book.gid.append(gid)
+                    book.place.append(place_i)
+                    book.done.append(int(row.done))
+                    book.tid.append(tids)
+        k = len(new_gid)
+        self.t_gid = np.concatenate([self.t_gid, np.asarray(new_gid, dtype=np.int64)])
+        self.t_T = np.concatenate([self.t_T, np.asarray(new_T, dtype=np.int64)])
+        self.t_cup = np.concatenate([self.t_cup, np.zeros(k, dtype=np.int64)])
+        self.t_cdn = np.concatenate([self.t_cdn, np.zeros(k, dtype=np.int64)])
+        self.t_state = np.concatenate([self.t_state, np.zeros(k, dtype=np.int8)])
+        self.t_exc = np.concatenate([self.t_exc, np.zeros(k, dtype=np.int8)])
+        self.t_exc_end = np.concatenate([self.t_exc_end, np.full(k, -1, dtype=np.int64)])
+        self.t_rev = np.concatenate([self.t_rev, np.full(k, NO_REVISIT, dtype=np.int64)])
+        self.t_break_si = np.concatenate([self.t_break_si, np.full(k, -1, dtype=np.int64)])
+        return list(range(n0, n0 + k))
+
+    # ---- break / revisit on today's prints --------------------------------------------------
+
+    def _break_scan(self, tids: np.ndarray, start: int, end: int, si: int) -> None:
+        """Exact break search on [start, end) for tracks of one geometry."""
+        gid = int(self.t_gid[tids[0]])
+        lo, hi = self.geo_lo[gid], self.geo_hi[gid]
+        p = self.tape.p[start:end]
+        sz = self.tape.sz[start:end]
+        up = np.cumsum(np.where(p > hi, sz, 0))
+        dn = np.cumsum(np.where(p < lo, sz, 0))
+        m = len(p)
+        for t in tids.tolist():
+            need_up = self.t_T[t] - self.t_cup[t]
+            need_dn = self.t_T[t] - self.t_cdn[t]
+            uk = int(np.searchsorted(up, need_up, side="left"))
+            dk = int(np.searchsorted(dn, need_dn, side="left"))
+            if uk < m and (dk >= m or uk <= dk):
+                self.t_state[t], self.t_exc[t], self.t_exc_end[t] = BROKEN, UP, start + uk
+            elif dk < m:
+                self.t_state[t], self.t_exc[t], self.t_exc_end[t] = BROKEN, DOWN, start + dk
+            else:
+                if m:
+                    self.t_cup[t] += int(up[-1])
+                    self.t_cdn[t] += int(dn[-1])
+                continue
+            self.t_break_si[t] = si
+
+    def advance(self, si: int, new_tids: list[int]) -> None:
+        s0, s1 = self.tape.segments[-1][1], self.tape.segments[-1][2]
+        if s1 <= s0:
+            return
+        new_mask = np.zeros(len(self.t_gid), dtype=bool)
+        new_mask[new_tids] = True
+
+        # Tracks formed today: exact scan from formation end.
+        by_gid: dict[int, list[int]] = {}
+        for t in new_tids:
+            by_gid.setdefault(int(self.t_gid[t]), []).append(t)
+        for gid, tids in by_gid.items():
+            self._break_scan(np.asarray(tids), self.geo_fe[gid], s1, si)
+
+        # Older untouched tracks: today's outside volume from a price histogram first.
+        old = np.flatnonzero((self.t_state == UNTOUCHED) & ~new_mask)
+        if len(old):
+            dp = self.tape.p[s0:s1]
+            base = int(dp.min())
+            w = np.bincount(dp - base, weights=self.tape.sz[s0:s1]).round().astype(np.int64)
+            cw = np.cumsum(w)
+            total = int(cw[-1])
+            lo = np.asarray(self.geo_lo, dtype=np.int64)[self.t_gid[old]]
+            hi = np.asarray(self.geo_hi, dtype=np.int64)[self.t_gid[old]]
+            bi = lo - base - 1
+            below = np.where(bi < 0, 0, cw[np.clip(bi, 0, len(cw) - 1)])
+            ai = hi - base
+            above = np.where(ai < 0, total, total - cw[np.clip(ai, 0, len(cw) - 1)])
+            T = self.t_T[old]
+            cand = (self.t_cup[old] + above >= T) | (self.t_cdn[old] + below >= T)
+            quiet = old[~cand]
+            self.t_cup[quiet] += above[~cand]
+            self.t_cdn[quiet] += below[~cand]
+            hot = old[cand]
+            if len(hot):
+                g = self.t_gid[hot]
+                order = np.argsort(g, kind="stable")
+                g, hot = g[order], hot[order]
+                cuts = np.flatnonzero(np.diff(g)) + 1
+                for grp in np.split(hot, cuts):
+                    self._break_scan(grp, s0, s1, si)
+
+        # Broken tracks: first paired revisit on today's prints.
+        brk = np.flatnonzero(self.t_state == BROKEN)
+        if not len(brk):
+            return
+        dp = self.tape.p[s0:s1]
+        lo = np.asarray(self.geo_lo, dtype=np.int64)[self.t_gid[brk]]
+        hi = np.asarray(self.geo_hi, dtype=np.int64)[self.t_gid[brk]]
+        brk = brk[(lo <= int(dp.max())) & (hi >= int(dp.min()))]
+        if not len(brk):
+            return
+        i0 = max(s0, 1)
+        idx = np.arange(i0, s1)
+        cur = self.tape.p[i0:s1]
+        prev = self.tape.p[i0 - 1 : s1 - 1]
+        key = self.t_gid[brk] * 2 + self.t_exc[brk]
+        order = np.argsort(key, kind="stable")
+        key, brk = key[order], brk[order]
+        cuts = np.flatnonzero(np.diff(key)) + 1
+        for grp in np.split(brk, cuts):
+            gid = int(self.t_gid[grp[0]])
+            lo_g, hi_g = self.geo_lo[gid], self.geo_hi[gid]
+            inside = (cur >= lo_g) & (cur <= hi_g)
+            if self.t_exc[grp[0]] == DOWN:
+                hits = idx[inside & (prev > hi_g)]
+            else:
+                hits = idx[inside & (prev < lo_g)]
+            if not len(hits):
+                continue
+            k = np.searchsorted(hits, self.t_exc_end[grp] + 1, side="left")
+            ok = k < len(hits)
+            got = grp[ok]
+            self.t_rev[got] = hits[k[ok]]
+            self.t_state[got] = REVISITED
+
+    # ---- trades ------------------------------------------------------------------------------
+
+    def revisits_today(self, s0: int, s1: int) -> np.ndarray:
+        return (self.t_rev >= s0) & (self.t_rev < s1)
+
+    def ladder_untested(self, book_tids: np.ndarray, k: int, rev: int) -> np.ndarray:
+        """Bool per book member: still untested (no revisit before rev) at its own threshold."""
+        return self.t_rev[book_tids[:, k]] >= rev
+
+    def trades_today(self, si: int) -> None:
+        name = self.sessions[si].name
+        s0, s1 = self.tape.segments[-1][1], self.tape.segments[-1][2]
+        today = self.revisits_today(s0, s1)
+        if not today.any():
+            return
+        geo_lo = np.asarray(self.geo_lo, dtype=np.int64)
+        geo_hi = np.asarray(self.geo_hi, dtype=np.int64)
+        geo_fe = np.asarray(self.geo_fe, dtype=np.int64)
+        geo_si = np.asarray(self.geo_si, dtype=np.int64)
+        chain = self.tape.chain()
+        for (lb, f), book in self.books.items():
+            if not book.gid:
+                continue
+            tids = np.asarray(book.tid, dtype=np.int64)
+            hit_j, hit_k = np.nonzero(today[tids])
+            if not len(hit_j):
+                continue
+            gids = np.asarray(book.gid, dtype=np.int64)
+            lo, hi, fe, osi = geo_lo[gids], geo_hi[gids], geo_fe[gids], geo_si[gids]
+            order = np.lexsort((osi, hi, lo))
+            pos_of = np.empty(len(order), dtype=np.int64)
+            pos_of[order] = np.arange(len(order))
+            for j, k in zip(hit_j.tolist(), hit_k.tolist()):
+                gid = int(gids[j])
+                marks = self.geo_marks[gid]
+                if len(marks) < 2:
+                    continue
+                t = int(tids[j, k])
+                rev = int(self.t_rev[t])
+                live = (fe <= rev) & self.ladder_untested(tids, k, rev)
+                live_s = live[order]
+                pos = int(pos_of[j])
+                while (
+                    pos > 0
+                    and lo[order[pos - 1]] == lo[j]
+                    and hi[order[pos - 1]] == hi[j]
+                    and osi[order[pos - 1]] == osi[j]
+                    and live_s[pos - 1]
+                ):
+                    pos -= 1
+                below = np.flatnonzero(live_s[:pos])
+                above = np.flatnonzero(live_s[pos + 1 :])
+                if not len(below) or not len(above):
+                    continue
+                dn_j = int(order[below[-1]])
+                up_j = int(order[pos + 1 + above[0]])
+                down_exc = self.t_exc[t] == DOWN
+                stop_j, tgt_j = (dn_j, up_j) if down_exc else (up_j, dn_j)
+                origin = self.sessions[int(osi[j])].name
+                brk_si = int(self.t_break_si[t])
+                legs = legs_from_stop_target(
+                    chain.p,
+                    stop_row=SimpleNamespace(lo=int(lo[stop_j]), hi=int(hi[stop_j])),
+                    tgt_row=SimpleNamespace(lo=int(lo[tgt_j]), hi=int(hi[tgt_j])),
+                    lo=int(lo[j]),
+                    hi=int(hi[j]),
+                    business_done=book.done[j],
+                    place_i=book.place[j],
+                    marks=marks,
+                    floor_pct=f,
+                    rev=rev,
+                    side="buy" if down_exc else "sell",
+                    excursion="down" if down_exc else "up",
+                    label_session=name,
+                    origin_session=origin,
+                    trade_session=name,
+                    stitched=origin != name,
+                    break_floor_pct=self.break_pcts[k],
+                    break_session=self.sessions[brk_si].name,
+                    carry_age=si - brk_si,
+                )
+                self._ingest(legs, (lb, self.break_pcts[k]))
+
+    def _ingest(self, legs: list[TradeResult], key: tuple[int, int]) -> None:
+        for leg in legs:
+            if leg.outcome == "open":
+                self.open_q[key][open_leg_key(leg)] = OpenLeg(
+                    trade=leg,
+                    chain_origin=leg.origin_session,
+                    chain_origin_dir=str(self.sessions[0].parent / leg.origin_session),
+                    hold_session=leg.trade_session,
+                    last_i=leg.exit_i,
+                )
+            else:
+                self.results[key].append(leg)
+
+    def _continue_open(self, name: str) -> None:
+        for key, q in self.open_q.items():
+            still: dict[tuple, OpenLeg] = {}
+            for ol in q.values():
+                if name <= ol.hold_session:
+                    still[ol.key()] = ol
+                    continue
+                closed, keep = continue_open_leg(ol, self.tape)
+                if closed is not None:
+                    self.results[key].append(closed)
+                if keep:
+                    still[ol.key()] = ol
+            self.open_q[key] = still
+
+    def _flush_open(self) -> None:
+        for key, q in self.open_q.items():
+            self.results[key].extend(ol.trade for ol in q.values())
+            q.clear()
+
+    # ---- driver ------------------------------------------------------------------------------
+
+    def run(self) -> dict[tuple[int, int], list[TradeResult]]:
+        n = len(self.sessions)
+        write_sweep_progress(phase="sessions", session_total=n, extra={"engine": "zone_book"})
+        for si, sdir in enumerate(self.sessions):
+            if si and (session_date(sdir) - session_date(self.sessions[si - 1])).days > MAX_GAP_DAYS:
+                self._flush_open()
+                self.reset()
+            self.tape.append(sdir)
+            self._continue_open(sdir.name)
+            new_tids = self.register_session(si, sdir)
+            self.advance(si, new_tids)
+            self.trades_today(si)
+            nleg = sum(len(v) for v in self.results.values())
+            live = int((self.t_state != REVISITED).sum())
+            write_sweep_progress(
+                phase="sessions",
+                session_i=si + 1,
+                session_total=n,
+                session_name=sdir.name,
+                pending=live,
+                legs_total=nleg,
+                extra={"engine": "zone_book"},
+            )
+            print(
+                f"  [{si + 1}/{n}] {sdir.name} live_tracks={live} "
+                f"broken={int((self.t_state == BROKEN).sum())} legs_total={nleg}",
+                flush=True,
+            )
+        self._flush_open()
+        return self.results
+
+
+def run_zone_book(
+    sessions_root: Path,
+    floors: list[int],
+    break_pcts: list[int],
+    lookbacks: list[int],
+    sessions: list[Path] | None = None,
+) -> dict[tuple[int, int], list[TradeResult]]:
+    if sessions is None:
+        sessions = list_session_dirs(sessions_root)
+    return ZoneBook(sessions, floors, break_pcts, lookbacks).run()
+
+
+class ReferenceZoneBook(ZoneBook):
+    """Same rules recomputed from scratch on the full tape every session (slow; for parity)."""
+
+    def advance(self, si: int, new_tids: list[int]) -> None:
+        from backtest_revisit import first_valid_revisits_from_excursions, first_volume_excursions_multi
+
+        p, sz = self.tape.p, self.tape.sz
+        end = len(p)
+        idx_of = {name: i for i, (name, _a, _b) in enumerate(self.tape.segments)}
+        for t in range(len(self.t_gid)):
+            gid = int(self.t_gid[t])
+            lo, hi, fe, T = self.geo_lo[gid], self.geo_hi[gid], self.geo_fe[gid], int(self.t_T[t])
+            excs = first_volume_excursions_multi(p, sz, lo, hi, fe, [T])
+            self.t_state[t], self.t_rev[t], self.t_break_si[t] = UNTOUCHED, NO_REVISIT, -1
+            if T not in excs:
+                continue
+            exc, exc_end = excs[T]
+            self.t_state[t] = BROKEN
+            self.t_exc[t] = DOWN if exc == "down" else UP
+            self.t_exc_end[t] = exc_end
+            self.t_break_si[t] = idx_of[session_at_index(self.tape.segments, exc_end)]
+            hit = first_valid_revisits_from_excursions(p, lo, hi, fe, end, excs).get(T)
+            if hit is not None:
+                self.t_state[t], self.t_rev[t] = REVISITED, hit[0]
+
+    def ladder_untested(self, book_tids: np.ndarray, k: int, rev: int) -> np.ndarray:
+        from backtest_revisit import zone_still_untested_at
+
+        out = np.zeros(len(book_tids), dtype=bool)
+        for j, t in enumerate(book_tids[:, k].tolist()):
+            gid = int(self.t_gid[t])
+            out[j] = zone_still_untested_at(
+                self.tape.p,
+                self.tape.sz,
+                self.geo_lo[gid],
+                self.geo_hi[gid],
+                self.geo_fe[gid],
+                rev,
+                int(self.t_T[t]),
+            )
+        return out

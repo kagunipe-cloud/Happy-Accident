@@ -1,0 +1,35 @@
+{
+  "lookback": 20,
+  "floors": [
+    15,
+    20
+  ],
+  "break_pcts": [
+    5,
+    10,
+    15,
+    20,
+    30,
+    40,
+    50
+  ],
+  "stack_floor_offset": 5,
+  "sessions": 366,
+  "revisit_attempts": 14015,
+  "counts": {
+    "bad_geometry": 9371,
+    "missing_target": 1495,
+    "missing_stop": 1931,
+    "other": 234,
+    "no_fill": 393,
+    "trade": 591
+  },
+  "rates": {
+    "bad_geometry": 0.6686,
+    "missing_target": 0.1067,
+    "missing_stop": 0.1378,
+    "other": 0.0167,
+    "no_fill": 0.028,
+    "trade": 0.0422
+  }
+}

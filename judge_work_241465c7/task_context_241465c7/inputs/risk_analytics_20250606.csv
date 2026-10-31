@@ -1,0 +1,33 @@
+# Portfolio Risk Summary,As of 2025-06-06
+Metric,Value
+Portfolio Beta (SPX),0.37
+VaR 95% 1-day ($M),6.82
+VaR 99% 1-day ($M),11.47
+Max Drawdown 60d rolling (%),-3.7
+Gross Exposure (% NAV),166.7
+Net Exposure (% NAV),37.6
+MTD P&L ($M),5.87
+YTD Return (%),7.43
+
+# Barra Factor Exposures
+Factor,Long,Short,Net,30d Chg
+Market,0.68,-0.31,0.37,-0.04
+Size,0.12,-0.38,-0.26,0.02
+Value,-0.08,0.14,0.06,-0.01
+Momentum,0.34,-0.18,0.16,0.07
+Vol,-0.22,0.41,0.19,-0.03
+Growth,0.47,-0.21,0.26,0.05
+Quality,0.38,-0.12,0.26,-0.02
+Leverage,-0.15,0.28,0.13,0.01
+EY,0.11,-0.07,0.04,-0.03
+Div Yld,0.06,-0.02,0.04,0.01
+
+# Correlation Matrix (60d)
+,MSFT,NVDA,AAPL,AMZN,GOOGL,META,UNH
+MSFT,1.0,0.72,0.81,0.76,0.79,0.68,0.34
+NVDA,0.72,1.0,0.67,0.71,0.74,0.62,0.28
+AAPL,0.81,0.67,1.0,0.73,0.77,0.65,0.31
+AMZN,0.76,0.71,0.73,1.0,0.82,0.71,0.29
+GOOGL,0.79,0.74,0.77,0.82,1.0,0.73,0.32
+META,0.68,0.62,0.65,0.71,0.73,1.0,0.27
+UNH,0.34,0.28,0.31,0.29,0.32,0.27,1.0

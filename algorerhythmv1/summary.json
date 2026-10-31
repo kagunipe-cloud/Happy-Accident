@@ -1,0 +1,30 @@
+{
+  "name": "algorerhythmv1",
+  "min_break_overlap": 3,
+  "consistent_exit_years": [
+    2025,
+    2026
+  ],
+  "consistent_sample": {
+    "fills_traded": 113,
+    "winners": 93,
+    "losers": 20,
+    "win_rate": 0.8230088495575221,
+    "total_lots": 350,
+    "sized_pnl_ticks": 6302.999999999965,
+    "first_exit": "2025-09-08 15:15:00.426556735+00:00",
+    "last_exit": "2026-09-16 08:21:41.701758503+00:00",
+    "max_drawdown_ticks": -2324.0000000000127
+  },
+  "all_years_sample": {
+    "fills_traded": 135,
+    "winners": 113,
+    "losers": 22,
+    "win_rate": 0.837037037037037,
+    "total_lots": 408,
+    "sized_pnl_ticks": 10037.99999999997,
+    "first_exit": "2019-11-22 18:40:29.464291+00:00",
+    "last_exit": "2026-09-16 08:21:41.701758503+00:00",
+    "max_drawdown_ticks": -2324.0000000000127
+  }
+}

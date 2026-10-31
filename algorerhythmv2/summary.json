@@ -1,0 +1,37 @@
+{
+  "name": "algorerhythmv2",
+  "source": "algorerhythmv2/backtest_trades.parquet",
+  "lookback": 20,
+  "zone_floor_pct": [
+    15,
+    20
+  ],
+  "carry_rule": "floors < 30%: carry_age <= 6; floors >= 30%: unlimited",
+  "min_break_overlap": 3,
+  "consistent_exit_years": [
+    2025,
+    2026
+  ],
+  "consistent_sample": {
+    "fills_traded": 553,
+    "winners": 421,
+    "losers": 132,
+    "win_rate": 0.7613019891500904,
+    "total_lots": 1602,
+    "sized_pnl_ticks": 24453.0,
+    "first_exit": "2025-09-08 15:15:00.426556735+00:00",
+    "last_exit": "2026-09-14 16:57:07.974051851+00:00",
+    "max_drawdown_ticks": -9356.0
+  },
+  "all_years_sample": {
+    "fills_traded": 656,
+    "winners": 492,
+    "losers": 164,
+    "win_rate": 0.75,
+    "total_lots": 1936,
+    "sized_pnl_ticks": 26824.0,
+    "first_exit": "2018-04-05 14:47:37.993745+00:00",
+    "last_exit": "2026-09-14 16:57:07.974051851+00:00",
+    "max_drawdown_ticks": -9356.0
+  }
+}

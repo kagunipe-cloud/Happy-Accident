@@ -1,0 +1,18 @@
+{
+  "volume_basis": "rolling_prior",
+  "lookback": 20,
+  "zone_floor_pct": [
+    15,
+    20
+  ],
+  "break_floor_pct_min": 0,
+  "break_floor_pct_max": 50,
+  "strategy": "single",
+  "source_parquet": "out/mci_clv0/rolling_volume_sweep/trades.parquet",
+  "execution": {
+    "min_break_overlap": 3,
+    "sizing_max_lots": 4,
+    "sizing_offset": 2,
+    "skip_overlap_1_and_2": true
+  }
+}

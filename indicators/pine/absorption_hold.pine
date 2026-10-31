@@ -1,0 +1,183 @@
+//@version=6
+indicator("Absorption Hold (Defended Breach)", overlay=true, max_labels_count=500)
+
+// Support: hostile = market sells, absorption = market buys (lift into offers).
+// Resistance: hostile = market buys, absorption = market sells (hit into bids).
+
+tickSize     = input.float(0.25, "Tick size")
+holdBandTk   = input.int(4, "Hold band (ticks)", minval=1)
+breachTk     = input.int(1, "Breach confirm (ticks)", minval=0)
+minHoldVol   = input.float(2000, "Min hold volume", minval=1)
+minHostile   = input.float(500, "Min hostile market vol", minval=1)
+minAbsorb    = input.float(250, "Min absorption market vol", minval=0)
+minHeat      = input.float(250, "Min heat", minval=0)
+minAbsRatio  = input.float(0.0, "Min absorption / hostile (0=off)", minval=0)
+minSlackTk   = input.float(2, "Min defense slack (ticks)", minval=0)
+cfTkPer1k    = input.float(1.0, "Counterfactual ticks per 1k hostile")
+maxHoldBars  = input.int(120, "Max hold bars", minval=5)
+cooldownBars = input.int(30, "Cooldown bars", minval=0)
+scanMode     = input.string("Both", "Scan", options=["Both", "Support", "Resistance"])
+
+level1 = input.float(0.0, "Key level 1 (0 = off)")
+level2 = input.float(0.0, "Key level 2 (0 = off)")
+useDelta = input.bool(false, "Use external delta series")
+deltaSrc = input.source(close, "Delta source (if enabled)")
+
+band = holdBandTk * tickSize
+breach = breachTk * tickSize
+span = math.max(high - low, tickSize)
+clv = (2.0 * (close - low) / span - 1.0)
+barDelta = useDelta ? deltaSrc : clv * volume
+dClipped = math.max(-volume, math.min(volume, barDelta))
+mktBuy = (volume + dClipped) / 2.0
+mktSell = (volume - dClipped) / 2.0
+
+var int sState = 0
+var int rState = 0
+var float sDefended = na
+var float rDefended = na
+var int sKind = 0
+var int rKind = 0
+var float sHoldVol = 0.0
+var float rHoldVol = 0.0
+var float sHostile = 0.0
+var float rHostile = 0.0
+var float sAbsorb = 0.0
+var float rAbsorb = 0.0
+var float sNet = 0.0
+var float rNet = 0.0
+var float sHeat = 0.0
+var float rHeat = 0.0
+var float sWin = na
+var float rWin = na
+var float sStart = na
+var float rStart = na
+var int sBars = 0
+var int rBars = 0
+var int sCd = -99999
+var int rCd = -99999
+
+f_reset(isRes) =>
+    if isRes == 1
+        rState := 0
+        rHoldVol := 0.0
+        rHostile := 0.0
+        rAbsorb := 0.0
+        rNet := 0.0
+        rHeat := 0.0
+        rBars := 0
+        rWin := na
+        rStart := na
+    else
+        sState := 0
+        sHoldVol := 0.0
+        sHostile := 0.0
+        sAbsorb := 0.0
+        sNet := 0.0
+        sHeat := 0.0
+        sBars := 0
+        sWin := na
+        sStart := na
+
+f_try(isRes, lvl, adjLvl) =>
+    defended = isRes == 1 ? rDefended : sDefended
+    holdVol = isRes == 1 ? rHoldVol : sHoldVol
+    hostile = isRes == 1 ? rHostile : sHostile
+    absorb = isRes == 1 ? rAbsorb : sAbsorb
+    netH = isRes == 1 ? rNet : sNet
+    heat = isRes == 1 ? rHeat : sHeat
+    win = isRes == 1 ? rWin : sWin
+    start = isRes == 1 ? rStart : sStart
+    kind = isRes == 1 ? rKind : sKind
+    implied = (netH / 1000.0) * cfTkPer1k * tickSize
+    actual = isRes == 1 ? math.max(0.0, win - start) : math.max(0.0, start - win)
+    slack = (implied - actual) / tickSize
+    ratioOk = minAbsRatio <= 0 or hostile <= 0 or (absorb / hostile) >= minAbsRatio
+    ok = hostile >= minHostile and absorb >= minAbsorb and holdVol >= minHoldVol and heat >= minHeat and ratioOk and slack >= minSlackTk
+    if ok
+        tag = (isRes == 1 ? "RES " : "SUP ") + (kind == 0 ? "RECLAIM " : "CASCADE ")
+        label.new(bar_index, isRes == 1 ? high : low, tag + str.tostring(defended, format.mintick) +
+             "\nhostile " + str.tostring(hostile, "#") + " absorb " + str.tostring(absorb, "#"),
+             style=isRes == 1 ? label.style_label_down : label.style_label_up,
+             color=color.new(isRes == 1 ? color.orange : color.teal, 0), textcolor=color.white)
+        alert("Absorption hold " + tag + str.tostring(defended), alert.freq_once_per_bar)
+        if isRes == 1
+            rCd := bar_index + cooldownBars
+        else
+            sCd := bar_index + cooldownBars
+        f_reset(isRes)
+
+lvl = level1
+adjLow = level2
+adjHigh = level2
+
+if lvl > 0 and (scanMode == "Both" or scanMode == "Support") and bar_index > sCd
+    if sState == 0 and low < lvl - breach
+        sState := 1
+        sDefended := lvl
+        sKind := 0
+        sHoldVol := 0.0
+        sHostile := 0.0
+        sAbsorb := 0.0
+        sNet := 0.0
+        sHeat := 0.0
+        sBars := 0
+        sWin := low
+        sStart := lvl
+    if sState == 1
+        if adjLow > 0 and low < adjLow - breach and close < lvl - band
+            sKind := 1
+            sDefended := adjLow
+            sStart := close
+        else if sBars == 0
+            sStart := close
+        sBars += 1
+        sWin := math.min(sWin, low)
+        inZone = low >= sDefended - band - tickSize and close <= sDefended + band + band
+        if inZone and sBars <= maxHoldBars
+            sHoldVol += volume
+            if mktSell > mktBuy
+                sHostile += mktSell
+                sAbsorb += mktBuy
+                sNet += mktSell - mktBuy
+                sHeat += mktBuy * (1.0 + math.max(0.0, (close - sDefended) / tickSize))
+            f_try(0, lvl, adjLow)
+        else
+            f_reset(0)
+
+if lvl > 0 and (scanMode == "Both" or scanMode == "Resistance") and bar_index > rCd
+    if rState == 0 and high > lvl + breach
+        rState := 1
+        rDefended := lvl
+        rKind := 0
+        rHoldVol := 0.0
+        rHostile := 0.0
+        rAbsorb := 0.0
+        rNet := 0.0
+        rHeat := 0.0
+        rBars := 0
+        rWin := high
+        rStart := lvl
+    if rState == 1
+        if adjHigh > 0 and high > adjHigh + breach and close > lvl + band
+            rKind := 1
+            rDefended := adjHigh
+            rStart := close
+        else if rBars == 0
+            rStart := close
+        rBars += 1
+        rWin := math.max(rWin, high)
+        inZone = high <= rDefended + band + tickSize and close >= rDefended - band - band
+        if inZone and rBars <= maxHoldBars
+            rHoldVol += volume
+            if mktBuy > mktSell
+                rHostile += mktBuy
+                rAbsorb += mktSell
+                rNet += mktBuy - mktSell
+                rHeat += mktSell * (1.0 + math.max(0.0, (rDefended - close) / tickSize))
+            f_try(1, lvl, adjHigh)
+        else
+            f_reset(1)
+
+plot(lvl > 0 ? lvl : na, "Level 1", color=color.new(color.orange, 0), linewidth=2)
+plot(level2 > 0 ? level2 : na, "Level 2", color=color.new(color.orange, 60), linewidth=1)

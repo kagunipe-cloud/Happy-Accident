@@ -1,0 +1,216 @@
+indicator range from underlying.csv: 2010-06-07 .. 2026-07-21
+indicator ingest 2010-06-07 .. 2026-07-21 (F from underlying.csv close; 4,178 session days on file)
+  processing 2010-06-07 (rows 1/4178, calendar 1/4178)
+  processing 2010-06-08 (rows 1/4178, calendar 2/4178)
+  processing 2010-07-13 (rows 26/4178, calendar 27/4178)
+  checkpoint 50 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 50/4178 (through 2010-08-16)
+  processing 2010-08-17 (rows 51/4178, calendar 52/4178)
+  processing 2010-09-21 (rows 76/4178, calendar 77/4178)
+  checkpoint 100 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 100/4178 (through 2010-10-25)
+  processing 2010-10-26 (rows 101/4178, calendar 102/4178)
+  processing 2010-11-30 (rows 126/4178, calendar 127/4178)
+  checkpoint 150 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 150/4178 (through 2011-01-04)
+  processing 2011-01-05 (rows 151/4178, calendar 152/4178)
+  processing 2011-02-09 (rows 176/4178, calendar 177/4178)
+  checkpoint 200 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 200/4178 (through 2011-03-15)
+  processing 2011-03-16 (rows 201/4178, calendar 202/4178)
+  processing 2011-04-20 (rows 226/4178, calendar 227/4178)
+  checkpoint 250 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 250/4178 (through 2011-05-25)
+  processing 2011-05-26 (rows 251/4178, calendar 252/4178)
+  processing 2011-06-30 (rows 276/4178, calendar 277/4178)
+  checkpoint 300 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 300/4178 (through 2011-08-03)
+  processing 2011-08-04 (rows 301/4178, calendar 302/4178)
+  processing 2011-09-08 (rows 326/4178, calendar 327/4178)
+  checkpoint 350 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 350/4178 (through 2011-10-12)
+  processing 2011-10-13 (rows 351/4178, calendar 352/4178)
+  processing 2011-11-17 (rows 376/4178, calendar 377/4178)
+  checkpoint 400 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 400/4178 (through 2011-12-21)
+  processing 2011-12-22 (rows 401/4178, calendar 402/4178)
+  processing 2012-01-30 (rows 426/4178, calendar 427/4178)
+  checkpoint 450 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 450/4178 (through 2012-03-02)
+  processing 2012-03-05 (rows 451/4178, calendar 452/4178)
+  processing 2012-04-09 (rows 476/4178, calendar 477/4178)
+  checkpoint 500 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 500/4178 (through 2012-05-11)
+  processing 2012-05-14 (rows 501/4178, calendar 502/4178)
+  processing 2012-06-18 (rows 526/4178, calendar 527/4178)
+  checkpoint 550 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 550/4178 (through 2012-07-20)
+  processing 2012-07-23 (rows 551/4178, calendar 552/4178)
+  processing 2012-08-27 (rows 576/4178, calendar 577/4178)
+  checkpoint 600 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 600/4178 (through 2012-09-28)
+  processing 2012-10-01 (rows 601/4178, calendar 602/4178)
+  processing 2012-11-05 (rows 626/4178, calendar 627/4178)
+  checkpoint 650 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 650/4178 (through 2012-12-07)
+  processing 2012-12-10 (rows 651/4178, calendar 652/4178)
+  processing 2013-01-16 (rows 676/4178, calendar 677/4178)
+  checkpoint 700 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 700/4178 (through 2013-02-19)
+  processing 2013-02-20 (rows 701/4178, calendar 702/4178)
+  processing 2013-03-27 (rows 726/4178, calendar 727/4178)
+  checkpoint 750 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 750/4178 (through 2013-05-01)
+  processing 2013-05-02 (rows 751/4178, calendar 752/4178)
+  processing 2013-06-06 (rows 776/4178, calendar 777/4178)
+  checkpoint 800 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 800/4178 (through 2013-07-10)
+  processing 2013-07-11 (rows 801/4178, calendar 802/4178)
+  processing 2013-08-15 (rows 826/4178, calendar 827/4178)
+  checkpoint 850 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 850/4178 (through 2013-09-18)
+  processing 2013-09-19 (rows 851/4178, calendar 852/4178)
+  processing 2013-10-24 (rows 876/4178, calendar 877/4178)
+  checkpoint 900 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 900/4178 (through 2013-11-27)
+  processing 2013-11-28 (rows 901/4178, calendar 902/4178)
+  processing 2014-01-06 (rows 926/4178, calendar 927/4178)
+  checkpoint 950 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 950/4178 (through 2014-02-07)
+  processing 2014-02-10 (rows 951/4178, calendar 952/4178)
+  processing 2014-03-17 (rows 976/4178, calendar 977/4178)
+  checkpoint 1000 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1000/4178 (through 2014-04-21)
+  processing 2014-04-22 (rows 1001/4178, calendar 1002/4178)
+  processing 2014-05-27 (rows 1026/4178, calendar 1027/4178)
+  checkpoint 1050 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1050/4178 (through 2014-07-02)
+  processing 2014-07-03 (rows 1051/4178, calendar 1052/4178)
+  processing 2014-08-07 (rows 1076/4178, calendar 1077/4178)
+  checkpoint 1100 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1100/4178 (through 2014-09-10)
+  processing 2014-09-11 (rows 1101/4178, calendar 1102/4178)
+  processing 2014-10-21 (rows 1126/4178, calendar 1127/4178)
+  checkpoint 1150 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1150/4178 (through 2014-11-24)
+  processing 2014-11-25 (rows 1151/4178, calendar 1152/4178)
+  processing 2014-12-30 (rows 1176/4178, calendar 1177/4178)
+  checkpoint 1200 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1200/4178 (through 2015-02-03)
+  processing 2015-02-04 (rows 1201/4178, calendar 1202/4178)
+  processing 2015-03-11 (rows 1226/4178, calendar 1227/4178)
+  checkpoint 1250 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1250/4178 (through 2015-04-14)
+  processing 2015-04-15 (rows 1251/4178, calendar 1252/4178)
+  processing 2015-05-20 (rows 1276/4178, calendar 1277/4178)
+  checkpoint 1300 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1300/4178 (through 2015-06-23)
+  processing 2015-06-24 (rows 1301/4178, calendar 1302/4178)
+  processing 2015-07-29 (rows 1326/4178, calendar 1327/4178)
+  checkpoint 1350 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1350/4178 (through 2015-09-01)
+  processing 2015-09-02 (rows 1351/4178, calendar 1352/4178)
+  processing 2015-10-07 (rows 1376/4178, calendar 1377/4178)
+  checkpoint 1400 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1400/4178 (through 2015-11-10)
+  processing 2015-11-11 (rows 1401/4178, calendar 1402/4178)
+  processing 2015-12-16 (rows 1426/4178, calendar 1427/4178)
+  checkpoint 1450 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1450/4178 (through 2016-01-21)
+  processing 2016-01-22 (rows 1451/4178, calendar 1452/4178)
+  processing 2016-02-26 (rows 1476/4178, calendar 1477/4178)
+  checkpoint 1500 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1500/4178 (through 2016-04-01)
+  processing 2016-04-04 (rows 1501/4178, calendar 1502/4178)
+  processing 2016-05-09 (rows 1526/4178, calendar 1527/4178)
+  checkpoint 1550 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1550/4178 (through 2016-06-10)
+  processing 2016-06-13 (rows 1551/4178, calendar 1552/4178)
+  processing 2016-07-18 (rows 1576/4178, calendar 1577/4178)
+  checkpoint 1600 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1600/4178 (through 2016-08-19)
+  processing 2016-08-22 (rows 1601/4178, calendar 1602/4178)
+  processing 2016-09-26 (rows 1626/4178, calendar 1627/4178)
+  checkpoint 1650 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1650/4178 (through 2016-10-28)
+  processing 2016-10-31 (rows 1651/4178, calendar 1652/4178)
+  processing 2016-12-05 (rows 1676/4178, calendar 1677/4178)
+  checkpoint 1700 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1700/4178 (through 2017-01-06)
+  processing 2017-01-09 (rows 1701/4178, calendar 1702/4178)
+  processing 2017-02-13 (rows 1726/4178, calendar 1727/4178)
+  checkpoint 1750 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1750/4178 (through 2017-03-17)
+  processing 2017-03-20 (rows 1751/4178, calendar 1752/4178)
+  processing 2017-04-25 (rows 1776/4178, calendar 1777/4178)
+  checkpoint 1800 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1800/4178 (through 2017-05-29)
+  processing 2017-05-30 (rows 1801/4178, calendar 1802/4178)
+  processing 2017-07-04 (rows 1826/4178, calendar 1827/4178)
+  checkpoint 1850 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1850/4178 (through 2017-08-07)
+  processing 2017-08-08 (rows 1851/4178, calendar 1852/4178)
+  processing 2017-09-12 (rows 1876/4178, calendar 1877/4178)
+  checkpoint 1900 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1900/4178 (through 2017-10-16)
+  processing 2017-10-17 (rows 1901/4178, calendar 1902/4178)
+  processing 2017-11-21 (rows 1926/4178, calendar 1927/4178)
+  checkpoint 1950 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 1950/4178 (through 2017-12-25)
+  processing 2017-12-26 (rows 1951/4178, calendar 1952/4178)
+  processing 2018-01-30 (rows 1976/4178, calendar 1977/4178)
+  checkpoint 2000 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2000/4178 (through 2018-03-05)
+  processing 2018-03-06 (rows 2001/4178, calendar 2002/4178)
+  processing 2018-04-11 (rows 2026/4178, calendar 2027/4178)
+  checkpoint 2050 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2050/4178 (through 2018-05-15)
+  processing 2018-05-16 (rows 2051/4178, calendar 2052/4178)
+  processing 2018-06-20 (rows 2076/4178, calendar 2077/4178)
+  checkpoint 2100 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2100/4178 (through 2018-07-24)
+  processing 2018-07-25 (rows 2101/4178, calendar 2102/4178)
+  processing 2018-08-29 (rows 2126/4178, calendar 2127/4178)
+  checkpoint 2150 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2150/4178 (through 2018-10-02)
+  processing 2018-10-03 (rows 2151/4178, calendar 2152/4178)
+  processing 2018-11-07 (rows 2176/4178, calendar 2177/4178)
+  checkpoint 2200 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2200/4178 (through 2018-12-11)
+  processing 2018-12-12 (rows 2201/4178, calendar 2202/4178)
+  processing 2019-01-16 (rows 2226/4178, calendar 2227/4178)
+  checkpoint 2250 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2250/4178 (through 2019-02-19)
+  processing 2019-02-20 (rows 2251/4178, calendar 2252/4178)
+  processing 2019-03-27 (rows 2276/4178, calendar 2277/4178)
+  checkpoint 2300 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2300/4178 (through 2019-05-01)
+  processing 2019-05-02 (rows 2301/4178, calendar 2302/4178)
+  processing 2019-06-06 (rows 2326/4178, calendar 2327/4178)
+  checkpoint 2350 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2350/4178 (through 2019-07-10)
+  processing 2019-07-11 (rows 2351/4178, calendar 2352/4178)
+  processing 2019-08-15 (rows 2376/4178, calendar 2377/4178)
+  checkpoint 2400 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2400/4178 (through 2019-09-18)
+  processing 2019-09-19 (rows 2401/4178, calendar 2402/4178)
+  processing 2019-10-24 (rows 2426/4178, calendar 2427/4178)
+  checkpoint 2450 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2450/4178 (through 2019-11-27)
+  processing 2019-11-28 (rows 2451/4178, calendar 2452/4178)
+  processing 2020-01-02 (rows 2476/4178, calendar 2477/4178)
+  checkpoint 2500 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2500/4178 (through 2020-02-05)
+  processing 2020-02-06 (rows 2501/4178, calendar 2502/4178)
+  processing 2020-03-12 (rows 2526/4178, calendar 2527/4178)
+  checkpoint 2550 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2550/4178 (through 2020-04-16)
+  processing 2020-04-17 (rows 2551/4178, calendar 2552/4178)
+  processing 2020-05-22 (rows 2576/4178, calendar 2577/4178)
+  checkpoint 2600 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2600/4178 (through 2020-06-25)
+  processing 2020-06-26 (rows 2601/4178, calendar 2602/4178)
+  processing 2020-07-31 (rows 2626/4178, calendar 2627/4178)
+  checkpoint 2650 rows -> /Users/pbearlives442/Projects/conviction-oi-indicator/data/ES/daily_ingest_checkpoint.csv
+  trade dates 2650/4178 (through 2020-09-03)
+  processing 2020-09-04 (rows 2651/4178, calendar 2652/4178)

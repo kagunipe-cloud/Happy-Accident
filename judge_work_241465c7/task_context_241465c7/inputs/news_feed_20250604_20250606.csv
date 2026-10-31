@@ -1,0 +1,19 @@
+Timestamp,Ticker,Headline,Source,Source Type,Sentiment Score,URL
+2025-06-06 06:42:00,AMZN,AWS reports service disruption in us-east-1 region; estimated 2-3hr resolution,Reuters,Traditional,-0.62,https://reuters.com/technology/aws-outage-20250606
+2025-06-06 07:15:00,UNH,CMS finalizes 2026 Medicare Advantage rates; below industry expectations,CMS.gov,Regulatory,-0.74,https://cms.gov/newsroom/press-releases/2025-ma-rates
+2025-06-06 07:48:00,AMZN,r/wallstreetbets sentiment turns sharply bearish on AMZN; 3.2x normal mention volume,Reddit/WSB,Social Media,-0.48,https://reddit.com/r/wallstreetbets
+2025-06-06 08:15:00,MACRO,"ADP private payrolls rise 248K in May, well above 190K consensus",ADP/Reuters,Traditional,-0.31,https://reuters.com/economy/adp-may-2025
+2025-06-06 09:12:00,MSFT,StockTwits bullish sentiment ratio drops to 42% from 68% over 7 days,StockTwits,Social Media,-0.34,https://stocktwits.com/symbol/MSFT
+2025-06-06 09:45:00,NKE,Bernstein upgrades Nike to Outperform; raises price target to $82 from $68,Bernstein Research,Traditional,0.82,https://bernstein.com/research/nike-upgrade
+2025-06-06 10:30:00,COIN,"Bitcoin surpasses $72,000 on institutional demand; ETF inflows $847M in week",CoinDesk,Alternative Data,0.71,https://coindesk.com/btc-72k-20250606
+2025-06-06 11:12:00,MACRO,OPEC+ sources indicate possible output increase at July ministerial meeting,Bloomberg,Traditional,-0.44,https://bloomberg.com/energy/opec-july-2025
+2025-06-06 12:15:00,TSLA,Orbital Insight satellite data: Shanghai Gigafactory parking lot utilization down 18% WoW,Orbital Insight,Alternative Data,-0.38,N/A
+2025-06-06 13:47:00,WOLF,Wolfspeed reports Q3 revenue miss of 8%; cuts full-year guidance by 12%,Company Filing,Traditional,-0.87,https://ir.wolfspeed.com/q3-2025
+2025-06-06 14:22:00,RIVN,Rivian Automotive trading volume reaches 3.2x 20-day average on no clear headline,Internal Monitor,Traditional,0.0,N/A
+2025-06-05 16:30:00,MSFT,Microsoft announces expanded AI partnership with SAP for enterprise cloud solutions,MSFT Press Release,Traditional,0.54,https://news.microsoft.com/sap-partnership
+2025-06-05 14:00:00,META,EU Digital Services Act compliance review initiated for Meta Platforms,European Commission,Regulatory,-0.28,https://ec.europa.eu/digital-services/meta-review
+2025-06-05 11:20:00,LLY,Eli Lilly confirms Phase 3 orforglipron data readout expected within two weeks,Company Filing,Traditional,0.12,https://investor.lilly.com/orforglipron-update
+2025-06-05 09:15:00,TSLA,#TSLA bearish ratio hits 2025 high on X/Twitter per Brandwatch,X (Twitter),Social Media,-0.41,N/A
+2025-06-04 15:30:00,MRNA,FDA schedules advisory committee meeting for Moderna RSV vaccine candidate on June 12,FDA.gov,Regulatory,0.08,https://fda.gov/advisory-committees/moderna-rsv
+2025-06-04 10:00:00,GE,GE Aerospace wins $2.1 billion engine maintenance contract with Lufthansa Group,Reuters,Traditional,0.67,https://reuters.com/aerospace/ge-lufthansa-2025
+2025-06-04 08:30:00,COIN,Similarweb data: Coinbase app weekly active users up 34% MoM,Similarweb,Alternative Data,0.52,N/A

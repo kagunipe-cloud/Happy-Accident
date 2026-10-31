@@ -1,0 +1,30 @@
+{
+  "name": "algorerhythmv1",
+  "volume_basis": "rolling_prior",
+  "lookback": 20,
+  "zone_floor_pct": [15, 20],
+  "break_floor_pct_min": 0,
+  "break_floor_pct_max": 50,
+  "break_grid_pct": [5, 10, 15, 20, 30, 40, 50],
+  "execution": {
+    "min_break_overlap": 3,
+    "skip_overlap_1_and_2": true,
+    "sizing_formula": "lots = min(max(break_overlap - 2, 1), max_lots)",
+    "sizing_offset": 2,
+    "sizing_max_lots": 4,
+    "lots_by_overlap": {
+      "1": 0,
+      "2": 0,
+      "3": 1,
+      "4": 2,
+      "5": 3,
+      "6": 4,
+      "7": 4
+    }
+  },
+  "source_parquet": "out/mci_clv0/rolling_volume_sweep/trades.parquet",
+  "analysis": {
+    "consistent_exit_years": [2025, 2026],
+    "note": "2018-2022 are sparse; 2020/2023/2024 missing from session tape"
+  }
+}

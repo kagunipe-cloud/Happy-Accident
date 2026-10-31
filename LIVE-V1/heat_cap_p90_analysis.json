@@ -1,0 +1,40 @@
+{
+  "scope": {
+    "lookback": 20,
+    "zone_floor_pct": [15, 20],
+    "break_floor_pct_max": 50,
+    "unique_physical_trades": true,
+    "heat_definition": "max adverse excursion from entry (ticks) while open"
+  },
+  "heat_cap_ticks": 62.0,
+  "heat_cap_note": "p90 of heat on unique winners (151 trades)",
+  "cap_rule": "if max heat >= cap, replace final PnL with -cap; else keep actual PnL",
+  "big_heat_winners": {
+    "count": 17,
+    "heat_threshold": ">= p90",
+    "total_final_pnl_ticks": 1864.0,
+    "avg_final_pnl_ticks": 109.6,
+    "avg_heat_ticks": 91.0,
+    "pnl_if_stopped_at_cap": -1054.0,
+    "ticks_missed_by_capping": 2918.0
+  },
+  "big_heat_losers": {
+    "count": 44,
+    "of_total_losers": 68,
+    "actual_loss_ticks": -6002.0,
+    "loss_if_stopped_at_cap": -2728.0,
+    "ticks_saved": 3274.0
+  },
+  "all_unique_closed": {
+    "wins": 151,
+    "losses": 68,
+    "actual_total_pnl_ticks": -1612.0,
+    "capped_total_pnl_ticks": -1256.0,
+    "net_improvement_from_cap": 356.0
+  },
+  "reconciliation": {
+    "give_up_on_big_heat_winners": 2918.0,
+    "save_on_big_heat_losers": 3274.0,
+    "net": 356.0
+  }
+}

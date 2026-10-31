@@ -1,0 +1,36 @@
+{
+  "name": "algorerhythmv2",
+  "engine": "acceptance_zones_locator/zone_book.py (run_rolling_volume_sweep.py --engine zone_book)",
+  "volume_basis": "rolling_prior",
+  "lookback": 20,
+  "zone_floor_pct": [15, 20],
+  "break_floor_pct_min": 0,
+  "break_floor_pct_max": 50,
+  "break_grid_pct": [5, 10, 15, 20, 30, 40, 50],
+  "ladder": "every still-untested band in the same (lookback, zone floor) book, any earlier session; bands count once formed",
+  "carry_rule": {
+    "carry_age": "sessions from the break to the revisit (0 = same session)",
+    "floors_below_pct": 30,
+    "max_carry_age_below": 6,
+    "max_carry_age_at_or_above": "unlimited"
+  },
+  "hold_sessions": 5,
+  "calendar_hole_reset_days": 5,
+  "execution": {
+    "min_break_overlap": 3,
+    "sizing_formula": "lots = min(max(break_overlap - 2, 1), max_lots)",
+    "sizing_offset": 2,
+    "sizing_max_lots": 4
+  },
+  "frozen": {
+    "frozen_on": "2026-10-31",
+    "last_backtest_session": "2026-09-16",
+    "snapshot": "algorerhythmv2/backtest_trades.parquet",
+    "backtest_2025_2026": {
+      "fills_traded": 553,
+      "win_rate": 0.761,
+      "sized_pnl_ticks": 24453,
+      "max_drawdown_ticks": -9356
+    }
+  }
+}

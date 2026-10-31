@@ -1,0 +1,34 @@
+{
+  "lookback": 20,
+  "floors": [
+    15,
+    20
+  ],
+  "break_pcts": [
+    5,
+    10,
+    15,
+    20,
+    30,
+    40,
+    50
+  ],
+  "sessions": 366,
+  "revisit_attempts": 14015,
+  "counts": {
+    "bad_geometry": 7895,
+    "trade": 528,
+    "missing_target": 2846,
+    "missing_stop": 2271,
+    "other": 169,
+    "no_fill": 306
+  },
+  "rates": {
+    "bad_geometry": 0.5633,
+    "trade": 0.0377,
+    "missing_target": 0.2031,
+    "missing_stop": 0.162,
+    "other": 0.0121,
+    "no_fill": 0.0218
+  }
+}
