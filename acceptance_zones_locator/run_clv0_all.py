@@ -56,11 +56,12 @@ def discover_jobs() -> list[Job]:
             continue
         for d in list_mbo_trade_dates(src):
             jobs.append(Job(d.isoformat(), name, "mbo"))
-    # de-dupe: prefer trades source when both exist for same date
+    # de-dupe: prefer trades over mbo for the same date; between trades pulls, the later
+    # (newer) month dir wins, since an older pull's month files can stop before month end.
     by_date: dict[str, Job] = {}
     for j in jobs:
         prev = by_date.get(j.session)
-        if prev is None or (prev.kind == "mbo" and j.kind == "trades"):
+        if prev is None or j.kind == "trades":
             by_date[j.session] = j
     return [by_date[k] for k in sorted(by_date)]
 
