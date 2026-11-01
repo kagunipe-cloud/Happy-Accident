@@ -35,7 +35,7 @@ MATCH_VAL = ["outcome", "exit_i", "entry_px", "exit_px", "stop_px", "target_px"]
 
 
 def run_engine(sessions: list[Path]) -> pd.DataFrame:
-    res = ZoneBook(sessions, list(ZONE_FLOORS), BREAK_GRID, [LOOKBACK]).run()
+    res = ZoneBook(sessions, list(ZONE_FLOORS), BREAK_GRID, [LOOKBACK], stop_target="edges", neighbors="sorted").run()
     return trades_frame(res, sessions, {k: {"lookback": k[0]} for k in res})
 
 

@@ -76,6 +76,13 @@ class Book:
 #   far:   stop and target 1 tick past each zone's far edge
 STOP_TARGET_MODES = ("edges", "hvn", "near", "far")
 
+# Which ladder bands are the stop zone and target zone:
+#   price:  per leg entry price — target zone is the nearest untested band whose near edge is in
+#           profit from the entry; stop zone is the nearest untested band lying wholly on the loss
+#           side of the entry. Bands the entry price sits inside are neither.
+#   sorted: the bands adjacent to the entry band in the (lo, hi, session) sort (legacy).
+NEIGHBOR_MODES = ("price", "sorted")
+
 
 class ZoneBook:
     def __init__(
@@ -85,10 +92,14 @@ class ZoneBook:
         break_pcts: list[int],
         lookbacks: list[int],
         stop_target: str = "edges",
+        neighbors: str = "sorted",
     ) -> None:
         if stop_target not in STOP_TARGET_MODES:
             raise ValueError(f"stop_target must be one of {STOP_TARGET_MODES}")
+        if neighbors not in NEIGHBOR_MODES:
+            raise ValueError(f"neighbors must be one of {NEIGHBOR_MODES}")
         self.stop_target = stop_target
+        self.neighbors = neighbors
         self.sessions = sessions
         self.floors = sorted(set(int(x) for x in floors))
         self.break_pcts = sorted(set(int(x) for x in break_pcts))
@@ -345,55 +356,89 @@ class ZoneBook:
                 t = int(tids[j, k])
                 rev = int(self.t_rev[t])
                 live = (fe <= rev) & self.ladder_untested(tids, k, rev)
-                live_s = live[order]
-                pos = int(pos_of[j])
-                while (
-                    pos > 0
-                    and lo[order[pos - 1]] == lo[j]
-                    and hi[order[pos - 1]] == hi[j]
-                    and osi[order[pos - 1]] == osi[j]
-                    and live_s[pos - 1]
-                ):
-                    pos -= 1
-                below = np.flatnonzero(live_s[:pos])
-                above = np.flatnonzero(live_s[pos + 1 :])
-                if not len(below) or not len(above):
-                    continue
-                dn_j = int(order[below[-1]])
-                up_j = int(order[pos + 1 + above[0]])
-                down_exc = self.t_exc[t] == DOWN
-                stop_j, tgt_j = (dn_j, up_j) if down_exc else (up_j, dn_j)
+                down_exc = bool(self.t_exc[t] == DOWN)
+                self.legs_attempted += 2
+                if self.neighbors == "sorted":
+                    pair = self._sorted_neighbors(live, order, pos_of, j, lo, hi, osi, down_exc)
+                    choices = [(None, *pair)] if pair else []
+                else:
+                    live[j] = False
+                    choices = []
+                    for leg, mk in enumerate(marks[:2], start=1):
+                        pair = self._price_neighbors(live, lo, hi, osi, mk, down_exc)
+                        if pair:
+                            choices.append((leg, *pair))
                 origin = self.sessions[int(osi[j])].name
                 brk_si = int(self.t_break_si[t])
-                stop_tick, target_tick = self.place_stop_target(
-                    bool(down_exc), int(gids[stop_j]), int(gids[tgt_j])
-                )
-                legs = legs_from_stop_target(
-                    chain.p,
-                    stop_row=SimpleNamespace(lo=int(lo[stop_j]), hi=int(hi[stop_j])),
-                    tgt_row=SimpleNamespace(lo=int(lo[tgt_j]), hi=int(hi[tgt_j])),
-                    lo=int(lo[j]),
-                    hi=int(hi[j]),
-                    business_done=book.done[j],
-                    place_i=book.place[j],
-                    marks=marks,
-                    floor_pct=f,
-                    rev=rev,
-                    side="buy" if down_exc else "sell",
-                    excursion="down" if down_exc else "up",
-                    label_session=name,
-                    origin_session=origin,
-                    trade_session=name,
-                    stitched=origin != name,
-                    break_floor_pct=self.break_pcts[k],
-                    break_session=self.sessions[brk_si].name,
-                    carry_age=si - brk_si,
-                    stop_tick=stop_tick,
-                    target_tick=target_tick,
-                )
-                self.legs_attempted += 2
-                self.legs_placed += len(legs)
-                self._ingest(legs, (lb, self.break_pcts[k]))
+                for only_leg, stop_j, tgt_j in choices:
+                    stop_tick, target_tick = self.place_stop_target(
+                        down_exc, int(gids[stop_j]), int(gids[tgt_j])
+                    )
+                    legs = legs_from_stop_target(
+                        chain.p,
+                        stop_row=SimpleNamespace(lo=int(lo[stop_j]), hi=int(hi[stop_j])),
+                        tgt_row=SimpleNamespace(lo=int(lo[tgt_j]), hi=int(hi[tgt_j])),
+                        lo=int(lo[j]),
+                        hi=int(hi[j]),
+                        business_done=book.done[j],
+                        place_i=book.place[j],
+                        marks=marks,
+                        floor_pct=f,
+                        rev=rev,
+                        side="buy" if down_exc else "sell",
+                        excursion="down" if down_exc else "up",
+                        label_session=name,
+                        origin_session=origin,
+                        trade_session=name,
+                        stitched=origin != name,
+                        break_floor_pct=self.break_pcts[k],
+                        break_session=self.sessions[brk_si].name,
+                        carry_age=si - brk_si,
+                        stop_tick=stop_tick,
+                        target_tick=target_tick,
+                        only_leg=only_leg,
+                    )
+                    self.legs_placed += len(legs)
+                    self._ingest(legs, (lb, self.break_pcts[k]))
+
+    @staticmethod
+    def _sorted_neighbors(live, order, pos_of, j, lo, hi, osi, down_exc) -> tuple[int, int] | None:
+        live_s = live[order]
+        pos = int(pos_of[j])
+        while (
+            pos > 0
+            and lo[order[pos - 1]] == lo[j]
+            and hi[order[pos - 1]] == hi[j]
+            and osi[order[pos - 1]] == osi[j]
+            and live_s[pos - 1]
+        ):
+            pos -= 1
+        below = np.flatnonzero(live_s[:pos])
+        above = np.flatnonzero(live_s[pos + 1 :])
+        if not len(below) or not len(above):
+            return None
+        dn_j = int(order[below[-1]])
+        up_j = int(order[pos + 1 + above[0]])
+        return (dn_j, up_j) if down_exc else (up_j, dn_j)
+
+    @staticmethod
+    def _price_neighbors(live, lo, hi, osi, mk: int, long: bool) -> tuple[int, int] | None:
+        """(stop member, target member) for one leg entered at mark mk; None if either side is empty."""
+        if long:
+            tgt = np.flatnonzero(live & (lo >= mk))
+            stp = np.flatnonzero(live & (hi < mk))
+            if not len(tgt) or not len(stp):
+                return None
+            t = tgt[np.lexsort((osi[tgt], hi[tgt], lo[tgt]))[0]]
+            s = stp[np.lexsort((osi[stp], -lo[stp], -hi[stp]))[0]]
+        else:
+            tgt = np.flatnonzero(live & (hi <= mk))
+            stp = np.flatnonzero(live & (lo > mk))
+            if not len(tgt) or not len(stp):
+                return None
+            t = tgt[np.lexsort((osi[tgt], -lo[tgt], -hi[tgt]))[0]]
+            s = stp[np.lexsort((osi[stp], hi[stp], lo[stp]))[0]]
+        return int(s), int(t)
 
     def _ingest(self, legs: list[TradeResult], key: tuple[int, int]) -> None:
         for leg in legs:

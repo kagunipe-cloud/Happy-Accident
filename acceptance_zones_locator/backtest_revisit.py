@@ -1011,6 +1011,7 @@ def legs_from_stop_target(
     carry_age: int = -1,
     stop_tick: int | None = None,
     target_tick: int | None = None,
+    only_leg: int | None = None,
 ) -> list[TradeResult]:
     """Single-strategy legs at the top two marks, given the stop and target zones.
 
@@ -1026,6 +1027,8 @@ def legs_from_stop_target(
 
     out: list[TradeResult] = []
     for leg, mk in enumerate(marks[:2], start=1):
+        if only_leg is not None and leg != only_leg:
+            continue
         outcome, exit_px, entry_i, exit_i = simulate_leg(
             p,
             side=side,
