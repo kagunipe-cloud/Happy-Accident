@@ -68,6 +68,15 @@ class Book:
     tid: list[list[int]]
 
 
+# Where the stop and target sit relative to the stop zone and target zone (long shown; shorts mirror):
+#   edges: stop 1 tick past the stop zone's far edge, target 1 tick past the target zone's near edge
+#   hvn:   stop 1 tick past the stop zone's heaviest price (far side), target 1 tick short of the
+#          target zone's heaviest price (near side)
+#   near:  stop and target 1 tick past each zone's near edge
+#   far:   stop and target 1 tick past each zone's far edge
+STOP_TARGET_MODES = ("edges", "hvn", "near", "far")
+
+
 class ZoneBook:
     def __init__(
         self,
@@ -75,7 +84,11 @@ class ZoneBook:
         floors: list[int],
         break_pcts: list[int],
         lookbacks: list[int],
+        stop_target: str = "edges",
     ) -> None:
+        if stop_target not in STOP_TARGET_MODES:
+            raise ValueError(f"stop_target must be one of {STOP_TARGET_MODES}")
+        self.stop_target = stop_target
         self.sessions = sessions
         self.floors = sorted(set(int(x) for x in floors))
         self.break_pcts = sorted(set(int(x) for x in break_pcts))
@@ -86,6 +99,9 @@ class ZoneBook:
             (lb, bp): [] for lb in self.lookbacks for bp in self.break_pcts
         }
         self.open_q: dict[tuple[int, int], dict[tuple, OpenLeg]] = {k: {} for k in self.results}
+        # Legs at revisits with a full ladder, and legs actually placed (not skipped for geometry or unfilled).
+        self.legs_attempted = 0
+        self.legs_placed = 0
         self.reset()
 
     # ---- state -------------------------------------------------------------------------------
@@ -274,6 +290,23 @@ class ZoneBook:
 
     # ---- trades ------------------------------------------------------------------------------
 
+    def _heaviest(self, gid: int) -> int:
+        marks = self.geo_marks[gid]
+        return marks[0] if marks else (self.geo_lo[gid] + self.geo_hi[gid]) // 2
+
+    def place_stop_target(self, long: bool, stop_gid: int, tgt_gid: int) -> tuple[int | None, int | None]:
+        mode = self.stop_target
+        if mode == "edges":
+            return None, None
+        s_lo, s_hi = self.geo_lo[stop_gid], self.geo_hi[stop_gid]
+        t_lo, t_hi = self.geo_lo[tgt_gid], self.geo_hi[tgt_gid]
+        if mode == "hvn":
+            s, t = self._heaviest(stop_gid), self._heaviest(tgt_gid)
+            return (s - 1, t - 1) if long else (s + 1, t + 1)
+        if mode == "near":
+            return (s_hi - 1, t_lo + 1) if long else (s_lo + 1, t_hi - 1)
+        return (s_lo - 1, t_hi + 1) if long else (s_hi + 1, t_lo - 1)
+
     def revisits_today(self, s0: int, s1: int) -> np.ndarray:
         return (self.t_rev >= s0) & (self.t_rev < s1)
 
@@ -332,6 +365,9 @@ class ZoneBook:
                 stop_j, tgt_j = (dn_j, up_j) if down_exc else (up_j, dn_j)
                 origin = self.sessions[int(osi[j])].name
                 brk_si = int(self.t_break_si[t])
+                stop_tick, target_tick = self.place_stop_target(
+                    bool(down_exc), int(gids[stop_j]), int(gids[tgt_j])
+                )
                 legs = legs_from_stop_target(
                     chain.p,
                     stop_row=SimpleNamespace(lo=int(lo[stop_j]), hi=int(hi[stop_j])),
@@ -352,7 +388,11 @@ class ZoneBook:
                     break_floor_pct=self.break_pcts[k],
                     break_session=self.sessions[brk_si].name,
                     carry_age=si - brk_si,
+                    stop_tick=stop_tick,
+                    target_tick=target_tick,
                 )
+                self.legs_attempted += 2
+                self.legs_placed += len(legs)
                 self._ingest(legs, (lb, self.break_pcts[k]))
 
     def _ingest(self, legs: list[TradeResult], key: tuple[int, int]) -> None:

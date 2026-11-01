@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Run the L20 zone book once per stop/target placement mode; one trades parquet per mode."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import json
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from backtest_revisit import MCI_OUT  # noqa: E402
+from stitch_chain import list_session_dirs  # noqa: E402
+from trade_export import trades_frame  # noqa: E402
+from zone_book import STOP_TARGET_MODES, ZoneBook  # noqa: E402
+
+FLOORS = [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+BREAK_GRID = [5, 10, 15, 20, 30, 40, 50]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--modes", default=",".join(STOP_TARGET_MODES))
+    ap.add_argument("--lookback", type=int, default=20)
+    ap.add_argument("--out", type=Path, default=MCI_OUT / "stop_target_modes")
+    args = ap.parse_args()
+    sessions = list_session_dirs(MCI_OUT / "sessions")
+    args.out.mkdir(parents=True, exist_ok=True)
+    stats = {}
+    for mode in args.modes.split(","):
+        t0 = time.time()
+        book = ZoneBook(sessions, FLOORS, BREAK_GRID, [args.lookback], stop_target=mode)
+        with contextlib.redirect_stdout(io.StringIO()):
+            res = book.run()
+        df = trades_frame(res, sessions, {k: {"lookback": k[0], "stop_target": mode} for k in res})
+        df.to_parquet(args.out / f"{mode}.parquet", index=False)
+        stats[mode] = {
+            "legs": len(df),
+            "legs_attempted": book.legs_attempted,
+            "legs_placed": book.legs_placed,
+            "placed_pct": round(100 * book.legs_placed / max(book.legs_attempted, 1), 1),
+            "seconds": round(time.time() - t0, 1),
+        }
+        print(mode, stats[mode], flush=True)
+    (args.out / "run_stats.json").write_text(json.dumps(stats, indent=2) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

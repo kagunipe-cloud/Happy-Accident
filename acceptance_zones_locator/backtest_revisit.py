@@ -1009,14 +1009,20 @@ def legs_from_stop_target(
     break_floor_pct: int = 0,
     break_session: str = "",
     carry_age: int = -1,
+    stop_tick: int | None = None,
+    target_tick: int | None = None,
 ) -> list[TradeResult]:
-    """Single-strategy legs at the top two marks, given the stop and target zones."""
+    """Single-strategy legs at the top two marks, given the stop and target zones.
+
+    Default placement: stop one tick past the stop zone's far edge, target one tick past the
+    target zone's near edge. stop_tick / target_tick override the placement.
+    """
     if excursion == "down":
-        stop_tick = int(stop_row.lo) - 1
-        target_tick = int(tgt_row.lo) + 1
+        default_stop, default_target = int(stop_row.lo) - 1, int(tgt_row.lo) + 1
     else:
-        stop_tick = int(stop_row.hi) + 1
-        target_tick = int(tgt_row.hi) - 1
+        default_stop, default_target = int(stop_row.hi) + 1, int(tgt_row.hi) - 1
+    stop_tick = default_stop if stop_tick is None else int(stop_tick)
+    target_tick = default_target if target_tick is None else int(target_tick)
 
     out: list[TradeResult] = []
     for leg, mk in enumerate(marks[:2], start=1):
