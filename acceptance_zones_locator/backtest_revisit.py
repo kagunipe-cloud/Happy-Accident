@@ -1018,7 +1018,7 @@ def legs_from_stop_target(
     Default placement: stop one tick past the stop zone's far edge, target one tick past the
     target zone's near edge. stop_tick / target_tick override the placement.
     """
-    if excursion == "down":
+    if side == "buy":
         default_stop, default_target = int(stop_row.lo) - 1, int(tgt_row.lo) + 1
     else:
         default_stop, default_target = int(stop_row.hi) + 1, int(tgt_row.hi) - 1

@@ -83,6 +83,14 @@ STOP_TARGET_MODES = ("edges", "hvn", "near", "far")
 #   sorted: the bands adjacent to the entry band in the (lo, hi, session) sort (legacy).
 NEIGHBOR_MODES = ("price", "sorted")
 
+# Which return into a broken zone is the entry:
+#   reclaim: after a down break, price comes back up through the zone and the entry is the later
+#            return from above (buy); mirrored for up breaks (sell). Legacy behavior.
+#   first:   the first return into the zone after the break is the entry: up break -> buy, down
+#            break -> sell. A zone is tested at that first return, and only zones that have broken
+#            sit on the stop/target ladder.
+REVISIT_MODES = ("reclaim", "first")
+
 
 class ZoneBook:
     def __init__(
@@ -93,13 +101,17 @@ class ZoneBook:
         lookbacks: list[int],
         stop_target: str = "edges",
         neighbors: str = "sorted",
+        revisit: str = "reclaim",
     ) -> None:
         if stop_target not in STOP_TARGET_MODES:
             raise ValueError(f"stop_target must be one of {STOP_TARGET_MODES}")
         if neighbors not in NEIGHBOR_MODES:
             raise ValueError(f"neighbors must be one of {NEIGHBOR_MODES}")
+        if revisit not in REVISIT_MODES:
+            raise ValueError(f"revisit must be one of {REVISIT_MODES}")
         self.stop_target = stop_target
         self.neighbors = neighbors
+        self.revisit = revisit
         self.sessions = sessions
         self.floors = sorted(set(int(x) for x in floors))
         self.break_pcts = sorted(set(int(x) for x in break_pcts))
@@ -287,7 +299,9 @@ class ZoneBook:
             gid = int(self.t_gid[grp[0]])
             lo_g, hi_g = self.geo_lo[gid], self.geo_hi[gid]
             inside = (cur >= lo_g) & (cur <= hi_g)
-            if self.t_exc[grp[0]] == DOWN:
+            if self.revisit == "first":
+                hits = idx[inside]
+            elif self.t_exc[grp[0]] == DOWN:
                 hits = idx[inside & (prev > hi_g)]
             else:
                 hits = idx[inside & (prev < lo_g)]
@@ -322,8 +336,19 @@ class ZoneBook:
         return (self.t_rev >= s0) & (self.t_rev < s1)
 
     def ladder_untested(self, book_tids: np.ndarray, k: int, rev: int) -> np.ndarray:
-        """Bool per book member: still untested (no revisit before rev) at its own threshold."""
-        return self.t_rev[book_tids[:, k]] >= rev
+        """Bool per book member: still untested (no revisit before rev) at its own threshold.
+
+        In first-revisit mode the member must also have broken before rev.
+        """
+        t = book_tids[:, k]
+        live = self.t_rev[t] >= rev
+        if self.revisit == "first":
+            live &= (self.t_state[t] != UNTOUCHED) & (self.t_exc_end[t] < rev)
+        return live
+
+    def is_long(self, t: int) -> bool:
+        down = self.t_exc[t] == DOWN
+        return bool(down) if self.revisit == "reclaim" else not bool(down)
 
     def trades_today(self, si: int) -> None:
         name = self.sessions[si].name
@@ -356,23 +381,23 @@ class ZoneBook:
                 t = int(tids[j, k])
                 rev = int(self.t_rev[t])
                 live = (fe <= rev) & self.ladder_untested(tids, k, rev)
-                down_exc = bool(self.t_exc[t] == DOWN)
+                long = self.is_long(t)
                 self.legs_attempted += 2
                 if self.neighbors == "sorted":
-                    pair = self._sorted_neighbors(live, order, pos_of, j, lo, hi, osi, down_exc)
+                    pair = self._sorted_neighbors(live, order, pos_of, j, lo, hi, osi, long)
                     choices = [(None, *pair)] if pair else []
                 else:
                     live[j] = False
                     choices = []
                     for leg, mk in enumerate(marks[:2], start=1):
-                        pair = self._price_neighbors(live, lo, hi, osi, mk, down_exc)
+                        pair = self._price_neighbors(live, lo, hi, osi, mk, long)
                         if pair:
                             choices.append((leg, *pair))
                 origin = self.sessions[int(osi[j])].name
                 brk_si = int(self.t_break_si[t])
                 for only_leg, stop_j, tgt_j in choices:
                     stop_tick, target_tick = self.place_stop_target(
-                        down_exc, int(gids[stop_j]), int(gids[tgt_j])
+                        long, int(gids[stop_j]), int(gids[tgt_j])
                     )
                     legs = legs_from_stop_target(
                         chain.p,
@@ -385,8 +410,8 @@ class ZoneBook:
                         marks=marks,
                         floor_pct=f,
                         rev=rev,
-                        side="buy" if down_exc else "sell",
-                        excursion="down" if down_exc else "up",
+                        side="buy" if long else "sell",
+                        excursion="down" if self.t_exc[t] == DOWN else "up",
                         label_session=name,
                         origin_session=origin,
                         trade_session=name,
@@ -402,7 +427,7 @@ class ZoneBook:
                     self._ingest(legs, (lb, self.break_pcts[k]))
 
     @staticmethod
-    def _sorted_neighbors(live, order, pos_of, j, lo, hi, osi, down_exc) -> tuple[int, int] | None:
+    def _sorted_neighbors(live, order, pos_of, j, lo, hi, osi, long) -> tuple[int, int] | None:
         live_s = live[order]
         pos = int(pos_of[j])
         while (
@@ -419,7 +444,7 @@ class ZoneBook:
             return None
         dn_j = int(order[below[-1]])
         up_j = int(order[pos + 1 + above[0]])
-        return (dn_j, up_j) if down_exc else (up_j, dn_j)
+        return (dn_j, up_j) if long else (up_j, dn_j)
 
     @staticmethod
     def _price_neighbors(live, lo, hi, osi, mk: int, long: bool) -> tuple[int, int] | None:
@@ -539,16 +564,30 @@ class ReferenceZoneBook(ZoneBook):
             self.t_exc[t] = DOWN if exc == "down" else UP
             self.t_exc_end[t] = exc_end
             self.t_break_si[t] = idx_of[session_at_index(self.tape.segments, exc_end)]
+            if self.revisit == "first":
+                seg = p[exc_end + 1 : end]
+                inside = np.flatnonzero((seg >= lo) & (seg <= hi))
+                if len(inside):
+                    self.t_state[t], self.t_rev[t] = REVISITED, exc_end + 1 + int(inside[0])
+                continue
             hit = first_valid_revisits_from_excursions(p, lo, hi, fe, end, excs).get(T)
             if hit is not None:
                 self.t_state[t], self.t_rev[t] = REVISITED, hit[0]
 
     def ladder_untested(self, book_tids: np.ndarray, k: int, rev: int) -> np.ndarray:
-        from backtest_revisit import zone_still_untested_at
+        from backtest_revisit import first_volume_excursions_multi, zone_still_untested_at
 
         out = np.zeros(len(book_tids), dtype=bool)
         for j, t in enumerate(book_tids[:, k].tolist()):
             gid = int(self.t_gid[t])
+            if self.revisit == "first":
+                lo, hi, T = self.geo_lo[gid], self.geo_hi[gid], int(self.t_T[t])
+                excs = first_volume_excursions_multi(self.tape.p, self.tape.sz, lo, hi, self.geo_fe[gid], [T], end_i=rev)
+                if T not in excs:
+                    continue
+                seg = self.tape.p[excs[T][1] + 1 : rev]
+                out[j] = not ((seg >= lo) & (seg <= hi)).any()
+                continue
             out[j] = zone_still_untested_at(
                 self.tape.p,
                 self.tape.sz,
