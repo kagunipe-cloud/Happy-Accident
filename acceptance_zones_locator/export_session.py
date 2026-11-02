@@ -11,6 +11,7 @@ import re
 import sys
 import zipfile
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -24,11 +25,22 @@ NS = 1_000_000_000
 COLS = ["ts_event", "symbol", "instrument_id", "price", "size", "side"]
 MIN_CONTRACTS = 10_000
 
+# CME Globex CL trade date D: 17:00 Chicago on D-1 through 16:00 Chicago on D (follows DST).
+CME_TZ = ZoneInfo("America/Chicago")
+SESSION_OPEN_CT = 17
+SESSION_CLOSE_CT = 16
 
-def _ns_of(d: datetime.date, hh: int) -> int:
-    return int(
-        datetime.datetime(d.year, d.month, d.day, hh, tzinfo=datetime.timezone.utc).timestamp()
-    ) * NS
+
+def session_bounds_utc(trade_date: datetime.date) -> tuple[datetime.datetime, datetime.datetime]:
+    prev = trade_date - datetime.timedelta(days=1)
+    t0 = datetime.datetime(prev.year, prev.month, prev.day, SESSION_OPEN_CT, tzinfo=CME_TZ)
+    t1 = datetime.datetime(trade_date.year, trade_date.month, trade_date.day, SESSION_CLOSE_CT, tzinfo=CME_TZ)
+    return t0.astimezone(datetime.timezone.utc), t1.astimezone(datetime.timezone.utc)
+
+
+def _session_ns(trade_date: datetime.date) -> tuple[int, int]:
+    t0, t1 = session_bounds_utc(trade_date)
+    return int(t0.timestamp()) * NS, int(t1.timestamp()) * NS
 
 
 def _fmt_ts(ns: int) -> str:
@@ -37,9 +49,7 @@ def _fmt_ts(ns: int) -> str:
 
 
 def _session_mask(ts: pd.Series, trade_date: datetime.date) -> pd.Series:
-    prev = trade_date - datetime.timedelta(days=1)
-    t0 = pd.Timestamp(datetime.datetime(prev.year, prev.month, prev.day, 22, tzinfo=datetime.timezone.utc))
-    t1 = pd.Timestamp(datetime.datetime(trade_date.year, trade_date.month, trade_date.day, 21, tzinfo=datetime.timezone.utc))
+    t0, t1 = (pd.Timestamp(x) for x in session_bounds_utc(trade_date))
     ts = pd.to_datetime(ts, utc=True, format="mixed")
     return (ts >= t0) & (ts < t1)
 
@@ -82,7 +92,7 @@ def export_from_mbo(source: str, trade_date: datetime.date, out: Path) -> dict |
     if share < 0.98:
         return None
     prev = trade_date - datetime.timedelta(days=1)
-    t0, t1 = _ns_of(prev, 22), _ns_of(trade_date, 21)
+    t0, t1 = _session_ns(trade_date)
     sym = describe_inst(inst, source)
     rows = 0
     contracts = 0

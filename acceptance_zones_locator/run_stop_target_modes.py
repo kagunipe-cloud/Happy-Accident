@@ -27,6 +27,7 @@ def main() -> int:
     ap.add_argument("--modes", default=",".join(STOP_TARGET_MODES))
     ap.add_argument("--neighbors", choices=NEIGHBOR_MODES, default="price")
     ap.add_argument("--revisit", choices=REVISIT_MODES, default="reclaim")
+    ap.add_argument("--roll-adjust", action="store_true", help="shift prices and zones at contract switches")
     ap.add_argument("--lookback", type=int, default=20)
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
@@ -39,11 +40,14 @@ def main() -> int:
         t0 = time.time()
         book = ZoneBook(
             sessions, FLOORS, BREAK_GRID, [args.lookback],
-            stop_target=mode, neighbors=args.neighbors, revisit=args.revisit,
+            stop_target=mode, neighbors=args.neighbors, revisit=args.revisit, roll_adjust=args.roll_adjust,
         )
         with contextlib.redirect_stdout(io.StringIO()):
             res = book.run()
-        cols = {"lookback": None, "stop_target": mode, "neighbors": args.neighbors, "revisit": args.revisit}
+        cols = {"lookback": None, "stop_target": mode, "neighbors": args.neighbors, "revisit": args.revisit,
+                "roll_adjust": args.roll_adjust}
+        if args.roll_adjust:
+            (args.out / "roll_events.json").write_text(json.dumps(book.roll_events, indent=2) + "\n")
         df = trades_frame(res, sessions, {k: {**cols, "lookback": k[0]} for k in res})
         df.to_parquet(args.out / f"{mode}.parquet", index=False)
         stats[mode] = {

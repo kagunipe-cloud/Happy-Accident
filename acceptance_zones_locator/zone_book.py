@@ -92,6 +92,19 @@ NEIGHBOR_MODES = ("price", "sorted")
 REVISIT_MODES = ("reclaim", "first")
 
 
+def load_session_instruments(sdir: Path) -> np.ndarray:
+    """Contract id per print, aligned with p.bin (same row filter as prep_trades); cached as inst.npy."""
+    cache = sdir / "inst.npy"
+    trades = sdir / "trades.csv"
+    if cache.exists() and cache.stat().st_mtime >= trades.stat().st_mtime:
+        return np.load(cache)
+    d = pd.read_csv(trades, usecols=["instrument_id", "price", "size"])
+    ok = d["price"].notna() & d["size"].notna() & (d["size"] > 0)
+    inst = d.loc[ok, "instrument_id"].to_numpy(dtype=np.int64)
+    np.save(cache, inst)
+    return inst
+
+
 class ZoneBook:
     def __init__(
         self,
@@ -102,6 +115,7 @@ class ZoneBook:
         stop_target: str = "edges",
         neighbors: str = "sorted",
         revisit: str = "reclaim",
+        roll_adjust: bool = False,
     ) -> None:
         if stop_target not in STOP_TARGET_MODES:
             raise ValueError(f"stop_target must be one of {STOP_TARGET_MODES}")
@@ -112,6 +126,13 @@ class ZoneBook:
         self.stop_target = stop_target
         self.neighbors = neighbors
         self.revisit = revisit
+        # Roll adjustment: at each contract switch, later prints shift by (last old price - first
+        # new price) so the tape and every zone stay continuous across the roll. Trade prices are
+        # then in adjusted terms; P&L is unaffected within a contract and ignores the roll jump.
+        self.roll_adjust = roll_adjust
+        self.roll_offset = 0
+        self.roll_events: list[dict] = []
+        self._session_offsets: np.ndarray | None = None
         self.sessions = sessions
         self.floors = sorted(set(int(x) for x in floors))
         self.break_pcts = sorted(set(int(x) for x in break_pcts))
@@ -130,6 +151,8 @@ class ZoneBook:
     # ---- state -------------------------------------------------------------------------------
 
     def reset(self) -> None:
+        self._prev_inst: int | None = None
+        self._prev_raw: int | None = None
         self.geo_key: dict[tuple, int] = {}
         self.geo_lo: list[int] = []
         self.geo_hi: list[int] = []
@@ -150,14 +173,45 @@ class ZoneBook:
             (lb, f): Book([], [], [], []) for lb in self.lookbacks for f in self.floors
         }
 
+    def adjust_last_session(self, sdir: Path) -> None:
+        """Shift the newest session's prints so price is continuous across contract switches."""
+        _name, s0, s1 = self.tape.segments[-1]
+        inst = load_session_instruments(sdir)
+        if len(inst) != s1 - s0:
+            raise ValueError(f"{sdir.name}: {len(inst)} instrument rows vs {s1 - s0} prints")
+        raw = self.tape.p[s0:s1].astype(np.int64)
+        offsets = np.empty(len(raw), dtype=np.int64)
+        offset = self.roll_offset
+        if self._prev_inst is not None and inst[0] != self._prev_inst:
+            jump = int(raw[0] - self._prev_raw)
+            offset -= jump
+            self.roll_events.append({"session": sdir.name, "where": "between sessions", "jump_ticks": jump})
+        start = 0
+        for c in (np.flatnonzero(inst[1:] != inst[:-1]) + 1).tolist():
+            offsets[start:c] = offset
+            jump = int(raw[c] - raw[c - 1])
+            offset -= jump
+            self.roll_events.append({"session": sdir.name, "where": "mid-session", "jump_ticks": jump})
+            start = c
+        offsets[start:] = offset
+        self.tape.p[s0:s1] = (raw + offsets).astype(self.tape.p.dtype)
+        self.roll_offset = offset
+        self._prev_inst = int(inst[-1])
+        self._prev_raw = int(raw[-1])
+        self._session_offsets = offsets
+
     def _add_geometry(self, si: int, row, off: int) -> int:
-        key = (si, int(row.lo), int(row.hi), int(row.a), int(row.b))
+        lo, hi = int(row.lo), int(row.hi)
+        if self._session_offsets is not None:
+            shift = int(self._session_offsets[int(row.a)])
+            lo, hi = lo + shift, hi + shift
+        key = (si, lo, hi, int(row.a), int(row.b))
         gid = self.geo_key.get(key)
         if gid is None:
             gid = len(self.geo_lo)
             self.geo_key[key] = gid
-            self.geo_lo.append(int(row.lo))
-            self.geo_hi.append(int(row.hi))
+            self.geo_lo.append(lo)
+            self.geo_hi.append(hi)
             self.geo_fe.append(int(row.b) + off)
             self.geo_si.append(si)
             self.geo_marks.append(
@@ -169,6 +223,11 @@ class ZoneBook:
         """Add today's bands to every book; return ids of tracks created today."""
         off = self.tape.offset(sdir.name)
         z_all = pd.read_csv(sdir / "z_all.csv")
+        if self._session_offsets is not None:
+            so = self._session_offsets
+            a = z_all["a"].to_numpy(dtype=np.int64)
+            b_last = z_all["b"].to_numpy(dtype=np.int64) - 1
+            z_all = z_all[so[a] == so[b_last]]
         bl = baselines_for_day(self.contracts, si, self.lookbacks)
         n0 = len(self.t_gid)
         new_gid: list[int] = []
@@ -507,6 +566,8 @@ class ZoneBook:
                 self._flush_open()
                 self.reset()
             self.tape.append(sdir)
+            if self.roll_adjust:
+                self.adjust_last_session(sdir)
             self._continue_open(sdir.name)
             new_tids = self.register_session(si, sdir)
             self.advance(si, new_tids)

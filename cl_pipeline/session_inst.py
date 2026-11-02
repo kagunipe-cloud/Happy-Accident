@@ -21,6 +21,17 @@ def _ns_of(d: datetime.date, hh: int) -> int:
     return int(datetime.datetime(d.year, d.month, d.day, hh, tzinfo=datetime.timezone.utc).timestamp()) * NS
 
 
+def _session_ns(trade_date: datetime.date) -> tuple[int, int]:
+    """CME CL trade date: 17:00 Chicago on the prior day through 16:00 Chicago (follows DST)."""
+    from zoneinfo import ZoneInfo
+
+    ct = ZoneInfo("America/Chicago")
+    prev = trade_date - datetime.timedelta(days=1)
+    t0 = datetime.datetime(prev.year, prev.month, prev.day, 17, tzinfo=ct)
+    t1 = datetime.datetime(trade_date.year, trade_date.month, trade_date.day, 16, tzinfo=ct)
+    return int(t0.timestamp()) * NS, int(t1.timestamp()) * NS
+
+
 def definition_dir(source: str) -> str | None:
     if os.path.isdir(source):
         batch = os.path.dirname(os.path.dirname(source))
@@ -59,9 +70,9 @@ def session_volume(
     outright_only: bool = True,
     max_trades: int | None = None,
 ) -> collections.Counter:
-    """Contract volume in CME session window (22:00 UTC prior day → 21:00 UTC)."""
+    """Contract volume in the CME session window (17:00 → 16:00 Chicago)."""
     prev = trade_date - datetime.timedelta(days=1)
-    t0, t1 = _ns_of(prev, 22), _ns_of(trade_date, 21)
+    t0, t1 = _session_ns(trade_date)
     defs = load_definitions(definition_dir(source)) if outright_only and definition_dir(source) else None
     seen: collections.Counter = collections.Counter()
     n = 0
