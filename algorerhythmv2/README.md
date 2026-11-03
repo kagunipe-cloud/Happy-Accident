@@ -6,6 +6,12 @@ zones below 30% may be entered up to 6 sessions after their break; 30%+ zones ne
 
 Frozen 2026-10-31 on sessions through 2026-09-16. Parameters: `policy.json`.
 
+**Data changed after this freeze (2026-11-02/03):** winter sessions were rebuilt on real CME hours
+and 2026-09-16 was completed, so `forward_test.py` will now report drift against this snapshot.
+The pre-fix sessions are kept in `out/mci_clv0/sessions_backup_pre_cme_hours/` and
+`out/mci_clv0/sessions_backup_pre_0916_fill/`. V2 also runs on unadjusted prices across contract
+rolls. Superseded for forward testing by `breakout_retest_v1/`.
+
 ## Engine (`acceptance_zones_locator/zone_book.py`)
 
 - One live book of untested bands per (lookback, zone floor). It supplies both entries and the

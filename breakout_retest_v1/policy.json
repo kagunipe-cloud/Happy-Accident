@@ -1,0 +1,35 @@
+{
+  "name": "breakout_retest_v1",
+  "setup": "Zone breaks on volume; the first return into it is the entry, traded with the break (up break -> buy, down break -> sell)",
+  "engine": "acceptance_zones_locator/zone_book.py",
+  "engine_settings": {
+    "revisit": "first",
+    "neighbors": "price",
+    "stop_target": "edges",
+    "roll_adjust": true
+  },
+  "lookback": 20,
+  "zone_floor_pct_min": 30,
+  "zone_floors_run": [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+  "break_grid_pct": [5, 10, 15, 20, 30, 40, 50],
+  "carry_age_min": 7,
+  "carry_age_max": 20,
+  "carry_age": "sessions from the break to the first revisit",
+  "ladder": "zones that have broken on volume and not yet had their first revisit, any earlier session",
+  "stop": "1 tick past the far edge of the nearest such zone wholly on the loss side of the entry",
+  "target": "1 tick past the near edge of the nearest such zone on the profit side of the entry",
+  "entries": "limit orders at the zone's two heaviest-volume prices (legs 1 and 2)",
+  "sizing": "1 lot per unique trade; no AlgoRhythm overlap filter",
+  "hold_sessions": 5,
+  "calendar_hole_reset_days": 5,
+  "data": {
+    "source": "Databento GLBX.MDP3 CL.v.0 trades (continuous front month by volume)",
+    "sessions": "CME hours, 17:00-16:00 America/Chicago",
+    "roll": "prices and zones shifted at each contract switch by the jump at the switch print"
+  },
+  "frozen": {
+    "frozen_on": "2026-11-03",
+    "last_seen_session": "2026-10-30",
+    "snapshot": "breakout_retest_v1/backtest_trades.parquet"
+  }
+}

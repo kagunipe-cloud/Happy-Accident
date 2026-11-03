@@ -1,0 +1,10 @@
+{
+  "freeze": "2026-10-30",
+  "sessions_after_freeze": 0,
+  "drift_ok": true,
+  "trades": 0,
+  "win_rate": null,
+  "pnl_usd_1lot": 0.0,
+  "max_drawdown_usd": 0.0,
+  "open_legs": 0
+}

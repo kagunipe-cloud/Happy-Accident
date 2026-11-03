@@ -1,0 +1,50 @@
+{
+  "name": "breakout_retest_v1",
+  "frozen_on": "2026-11-03",
+  "last_seen_session": "2026-10-30",
+  "all_years": {
+    "trades": 219,
+    "win_rate": 0.913,
+    "pnl_usd_1lot": 1046120.0,
+    "avg_win_usd": 5511.75,
+    "avg_loss_usd": -2959.47,
+    "max_drawdown_usd": -22250.0,
+    "worst_30_session_usd": -17040.0,
+    "first_exit": "2025-10-24 11:52:30.327693871+00:00",
+    "last_exit": "2026-09-24 16:00:25.206814589+00:00"
+  },
+  "2025_09_onward": {
+    "trades": 219,
+    "win_rate": 0.913,
+    "pnl_usd_1lot": 1046120.0,
+    "avg_win_usd": 5511.75,
+    "avg_loss_usd": -2959.47,
+    "max_drawdown_usd": -22250.0,
+    "worst_30_session_usd": -17040.0,
+    "first_exit": "2025-10-24 11:52:30.327693871+00:00",
+    "last_exit": "2026-09-24 16:00:25.206814589+00:00"
+  },
+  "original_backtest_to_2026_09_16": {
+    "trades": 158,
+    "win_rate": 0.899,
+    "pnl_usd_1lot": 813500.0,
+    "avg_win_usd": 6071.34,
+    "avg_loss_usd": -3039.38,
+    "max_drawdown_usd": -17040.0,
+    "worst_30_session_usd": -17040.0,
+    "first_exit": "2025-10-24 11:52:30.327693871+00:00",
+    "last_exit": "2026-08-26 07:48:28.280011321+00:00"
+  },
+  "seen_window_2026_09_17_to_10_30": {
+    "trades": 61,
+    "win_rate": 0.951,
+    "pnl_usd_1lot": 232620.0,
+    "avg_win_usd": 4141.72,
+    "avg_loss_usd": -2533.33,
+    "max_drawdown_usd": -5060.0,
+    "worst_30_session_usd": -3630.0,
+    "first_exit": "2026-09-22 09:52:30.976599915+00:00",
+    "last_exit": "2026-09-24 16:00:25.206814589+00:00"
+  },
+  "max_concurrent_positions": 56
+}
