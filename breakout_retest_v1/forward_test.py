@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -75,7 +76,9 @@ def main() -> int:
         "open_legs": int((~now.closed & (now.entry_session > FREEZE)).sum()),
     }
     (out / "forward_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    now.to_parquet(out / "engine_trades.parquet", index=False)
     print(json.dumps(summary, indent=2))
+    subprocess.run([sys.executable, str(ROOT / "reports" / "build_report.py")], check=False)
     return 0 if drift_ok else 1
 
 
