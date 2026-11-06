@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
-import io
 import json
 import sys
 import time
@@ -14,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from backtest_revisit import MCI_OUT  # noqa: E402
+from backtest_revisit_stitched import set_sweep_progress_file  # noqa: E402
 from stitch_chain import list_session_dirs  # noqa: E402
 from trade_export import trades_frame  # noqa: E402
 from zone_book import NEIGHBOR_MODES, REVISIT_MODES, STOP_TARGET_MODES, ZoneBook  # noqa: E402
@@ -28,24 +27,56 @@ def main() -> int:
     ap.add_argument("--neighbors", choices=NEIGHBOR_MODES, default="price")
     ap.add_argument("--revisit", choices=REVISIT_MODES, default="reclaim")
     ap.add_argument("--roll-adjust", action="store_true", help="shift prices and zones at contract switches")
+    ap.add_argument(
+        "--ladder-stack-levels",
+        action="store_true",
+        help="TRY: merge overlapping ladder bands into levels for stop/target only",
+    )
+    ap.add_argument(
+        "--ladder-floor-offset",
+        type=int,
+        default=0,
+        help="stop/target ladder from max(5, entry floor − offset); 10 → 30%% entry uses 20%% book",
+    )
     ap.add_argument("--lookback", type=int, default=20)
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument(
+        "--no-stitched-formation",
+        action="store_true",
+        help="per-session z_all (EOF force-close); fastest, no cross-day formation",
+    )
+    ap.add_argument(
+        "--stitched-formation-engine",
+        choices=("fast", "append"),
+        default="fast",
+        help="fast= z_all + 2-session mci cross-day; append=slow full carry (debug)",
+    )
     args = ap.parse_args()
     sub = args.neighbors if args.revisit == "reclaim" else f"{args.revisit}_{args.neighbors}"
     args.out = args.out or (MCI_OUT / "stop_target_modes" / sub)
     sessions = list_session_dirs(MCI_OUT / "sessions")
     args.out.mkdir(parents=True, exist_ok=True)
+    set_sweep_progress_file(args.out / "sweep_progress.json")
     stats = {}
     for mode in args.modes.split(","):
         t0 = time.time()
         book = ZoneBook(
             sessions, FLOORS, BREAK_GRID, [args.lookback],
             stop_target=mode, neighbors=args.neighbors, revisit=args.revisit, roll_adjust=args.roll_adjust,
+            ladder_stack_levels=args.ladder_stack_levels,
+            ladder_floor_offset=args.ladder_floor_offset,
+            stitched_formation=not args.no_stitched_formation,
+            stitched_formation_engine=args.stitched_formation_engine,
         )
-        with contextlib.redirect_stdout(io.StringIO()):
-            res = book.run()
+        print(
+            f"=== mode={mode} sessions={len(sessions)} "
+            f"stitched={book.stitched_formation} engine={book.stitched_formation_engine} ===",
+            flush=True,
+        )
+        res = book.run()
         cols = {"lookback": None, "stop_target": mode, "neighbors": args.neighbors, "revisit": args.revisit,
-                "roll_adjust": args.roll_adjust}
+                "roll_adjust": args.roll_adjust, "ladder_stack_levels": args.ladder_stack_levels,
+                "ladder_floor_offset": args.ladder_floor_offset}
         if args.roll_adjust:
             (args.out / "roll_events.json").write_text(json.dumps(book.roll_events, indent=2) + "\n")
         df = trades_frame(res, sessions, {k: {**cols, "lookback": k[0]} for k in res})
