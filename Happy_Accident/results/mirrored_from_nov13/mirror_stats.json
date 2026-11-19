@@ -1,0 +1,8 @@
+{
+  "base_rows": 165568,
+  "inv_rows": 165568,
+  "base_closed_pnl_ticks_sum": -10112943.0,
+  "inv_closed_pnl_ticks_sum": 10112943.0,
+  "sum_is_negation": true,
+  "out": "/Users/pbearlives442/Projects/conviction-oi-indicator/Happy_Accident/results/mirrored_from_nov13/edges.parquet"
+}

@@ -1,0 +1,8 @@
+{
+  "source": "out/mci_clv0/through_hvn/brt_L20/edges.parquet",
+  "method": "negate pnl_ticks (opposite side at same bracket)",
+  "revisit_original": "through_hvn",
+  "neighbors": "price",
+  "roll_adjust": true,
+  "generated_by": "Happy_Accident/reproduce.sh flip-only"
+}

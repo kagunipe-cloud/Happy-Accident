@@ -1,0 +1,20 @@
+{
+  "picked_entry_sessions": [
+    "2018-04-09",
+    "2018-04-10",
+    "2018-04-16",
+    "2018-04-17",
+    "2018-04-18",
+    "2018-04-23",
+    "2018-04-24",
+    "2018-04-25"
+  ],
+  "max_sessions_prefix": 18,
+  "seed": 42,
+  "roll_adjust": true,
+  "base": "/Users/pbearlives442/Projects/conviction-oi-indicator/out/mci_clv0/through_hvn/brt_L20/edges.parquet",
+  "parity": {
+    "matched": 0,
+    "note": "inv engine produced zero legs; check roll_adjust / session prefix"
+  }
+}

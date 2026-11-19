@@ -1012,6 +1012,7 @@ def legs_from_stop_target(
     stop_tick: int | None = None,
     target_tick: int | None = None,
     only_leg: int | None = None,
+    through_fill: bool = False,
 ) -> list[TradeResult]:
     """Single-strategy legs at the top two marks, given the stop and target zones.
 
@@ -1029,17 +1030,26 @@ def legs_from_stop_target(
     for leg, mk in enumerate(marks[:2], start=1):
         if only_leg is not None and leg != only_leg:
             continue
-        outcome, exit_px, entry_i, exit_i = simulate_leg(
-            p,
-            side=side,
-            entry_tick=mk,
-            stop_tick=stop_tick,
-            target_tick=target_tick,
-            from_i=rev,
-        )
+        if through_fill:
+            outcome, exit_px, entry_i, exit_i = simulate_leg_through_at_revisit(
+                p,
+                side=side,
+                rev=rev,
+                stop_tick=stop_tick,
+                target_tick=target_tick,
+            )
+        else:
+            outcome, exit_px, entry_i, exit_i = simulate_leg(
+                p,
+                side=side,
+                entry_tick=mk,
+                stop_tick=stop_tick,
+                target_tick=target_tick,
+                from_i=rev,
+            )
         if outcome in ("skip", "no_fill"):
             continue
-        entry_px = mk / 100.0
+        entry_px = int(p[entry_i]) / 100.0 if through_fill else mk / 100.0
         pnl = realized_pnl_ticks("single", side, entry_px, exit_px, outcome)
         out.append(
             TradeResult(
@@ -1199,6 +1209,35 @@ def pick_places(z: pd.DataFrame) -> pd.DataFrame:
     z["place_id"] = assign_places(z)
     idx = z.groupby("place_id")["done"].idxmax()
     return z.loc[idx].reset_index(drop=True)
+
+
+def simulate_leg_through_at_revisit(
+    p: np.ndarray,
+    *,
+    side: str,
+    rev: int,
+    stop_tick: int,
+    target_tick: int,
+) -> tuple[str, float, int, int]:
+    """Fill at the through-retest print (revisit index); no limit look-ahead from rev."""
+    entry_tick = int(p[rev])
+    entry_px = entry_tick / 100.0
+    stop_px = stop_tick / 100.0
+    target_px = target_tick / 100.0
+    if side == "buy":
+        if not (stop_px < entry_px - TICK / 2 and target_px > entry_px + TICK / 2):
+            return "skip", entry_px, rev, rev
+    elif not (stop_px > entry_px + TICK / 2 and target_px < entry_px - TICK / 2):
+        return "skip", entry_px, rev, rev
+    return simulate_leg_after_fill(
+        p,
+        side=side,
+        entry_tick=entry_tick,
+        stop_tick=stop_tick,
+        target_tick=target_tick,
+        entry_i=rev,
+        start_i=rev,
+    )
 
 
 def simulate_leg(

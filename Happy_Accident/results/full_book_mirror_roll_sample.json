@@ -1,0 +1,63 @@
+{
+  "base_parquet": "/Users/pbearlives442/Projects/conviction-oi-indicator/out/mci_clv0/through_hvn/brt_L20/edges.parquet",
+  "closed_legs": 3000,
+  "chain_prints": 46528362,
+  "inv_placed": 2906,
+  "inv_skip": 94,
+  "pnl_mirror_ok": 197,
+  "pnl_mirror_bad": 2709,
+  "pct_pnl_mirror": 6.7791,
+  "seconds": 0.1,
+  "sample_mismatches": [
+    {
+      "entry_session": "2018-04-03",
+      "entry_i": 291401,
+      "side_base": "sell",
+      "pnl_base": 0.999999999999801,
+      "pnl_inv": -13.000000000000256,
+      "sum_ticks": -12.000000000000455,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    },
+    {
+      "entry_session": "2018-04-03",
+      "entry_i": 330004,
+      "side_base": "sell",
+      "pnl_base": 0.999999999999801,
+      "pnl_inv": -7.000000000000028,
+      "sum_ticks": -6.000000000000227,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    },
+    {
+      "entry_session": "2018-04-04",
+      "entry_i": 522471,
+      "side_base": "sell",
+      "pnl_base": -49.0000000000002,
+      "pnl_inv": 21.999999999999886,
+      "sum_ticks": -27.000000000000313,
+      "outcome_base": "loss",
+      "outcome_inv": "win"
+    },
+    {
+      "entry_session": "2018-04-04",
+      "entry_i": 537503,
+      "side_base": "buy",
+      "pnl_base": 20.000000000000284,
+      "pnl_inv": -21.000000000000085,
+      "sum_ticks": -0.999999999999801,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    },
+    {
+      "entry_session": "2018-04-04",
+      "entry_i": 537817,
+      "side_base": "buy",
+      "pnl_base": 19.000000000000483,
+      "pnl_inv": -20.000000000000284,
+      "sum_ticks": -0.999999999999801,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    }
+  ]
+}

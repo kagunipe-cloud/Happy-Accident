@@ -1,0 +1,73 @@
+build chain sessions=398 closed_legs=164993
+  chain [50/398] prints=7560428 sec=0.5
+  chain [100/398] prints=14999995 sec=1.6
+  chain [150/398] prints=18754736 sec=2.9
+  chain [200/398] prints=22026265 sec=4.3
+  chain [250/398] prints=31018756 sec=6.2
+  chain [300/398] prints=36929404 sec=8.9
+  chain [350/398] prints=41251699 sec=11.8
+  chain [398/398] prints=46528362 sec=14.9
+  legs 120000/164993 ok=88 bad=14961 skip=104951 sec=1.1
+{
+  "base_parquet": "/Users/pbearlives442/Projects/conviction-oi-indicator/out/mci_clv0/through_hvn/brt_L20/edges.parquet",
+  "closed_legs": 164993,
+  "chain_prints": 46528362,
+  "inv_placed": 19241,
+  "inv_skip": 145752,
+  "pnl_mirror_ok": 95,
+  "pnl_mirror_bad": 19146,
+  "pct_pnl_mirror": 0.4937,
+  "seconds": 1.5,
+  "sample_mismatches": [
+    {
+      "entry_session": "2018-04-03",
+      "entry_i": 291401,
+      "side_base": "sell",
+      "pnl_base": 0.999999999999801,
+      "pnl_inv": -13.000000000000256,
+      "sum_ticks": -12.000000000000455,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    },
+    {
+      "entry_session": "2018-04-03",
+      "entry_i": 330004,
+      "side_base": "sell",
+      "pnl_base": 0.999999999999801,
+      "pnl_inv": -7.000000000000028,
+      "sum_ticks": -6.000000000000227,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    },
+    {
+      "entry_session": "2018-04-04",
+      "entry_i": 522471,
+      "side_base": "sell",
+      "pnl_base": -49.0000000000002,
+      "pnl_inv": 21.999999999999886,
+      "sum_ticks": -27.000000000000313,
+      "outcome_base": "loss",
+      "outcome_inv": "win"
+    },
+    {
+      "entry_session": "2018-04-04",
+      "entry_i": 537503,
+      "side_base": "buy",
+      "pnl_base": 20.000000000000284,
+      "pnl_inv": -21.000000000000085,
+      "sum_ticks": -0.999999999999801,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    },
+    {
+      "entry_session": "2018-04-04",
+      "entry_i": 537817,
+      "side_base": "buy",
+      "pnl_base": 19.000000000000483,
+      "pnl_inv": -20.000000000000284,
+      "sum_ticks": -0.999999999999801,
+      "outcome_base": "win",
+      "outcome_inv": "loss"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "seed": 7,
+  "stretches": [
+    {
+      "start_index": 14,
+      "length": 12,
+      "entry_sessions": [
+        "2018-04-20",
+        "2018-04-23",
+        "2018-04-24",
+        "2018-04-25",
+        "2018-04-26",
+        "2018-04-27",
+        "2018-04-30",
+        "2018-05-01",
+        "2019-11-04",
+        "2019-11-05",
+        "2019-11-06",
+        "2019-11-07"
+      ],
+      "max_sessions_prefix": 26,
+      "base_closed_legs": 2851,
+      "first_session": "2018-04-20",
+      "last_session": "2019-11-07",
+      "tag": "stretch_00_2018-04-20_2019-11-07",
+      "out_dir": "/Users/pbearlives442/Projects/conviction-oi-indicator/Happy_Accident/results/stretch_parity/stretch_00_2018-04-20_2019-11-07",
+      "inv_seconds": 3557.6,
+      "parity": {
+        "matched": 0,
+        "note": "no overlapping legs on key",
+        "base_closed": 2851,
+        "inv_closed": 47
+      }
+    },
+    {
+      "start_index": 15,
+      "length": 12,
+      "entry_sessions": [
+        "2018-04-23",
+        "2018-04-24",
+        "2018-04-25",
+        "2018-04-26",
+        "2018-04-27",
+        "2018-04-30",
+        "2018-05-01",
+        "2019-11-04",
+        "2019-11-05",
+        "2019-11-06",
+        "2019-11-07",
+        "2019-11-08"
+      ],
+      "max_sessions_prefix": 27,
+      "base_closed_legs": 3182,
+      "first_session": "2018-04-23",
+      "last_session": "2019-11-08",
+      "tag": "stretch_01_2018-04-23_2019-11-08",
+      "out_dir": "/Users/pbearlives442/Projects/conviction-oi-indicator/Happy_Accident/results/stretch_parity/stretch_01_2018-04-23_2019-11-08",
+      "inv_seconds": 5856.4,
+      "parity": {
+        "matched": 0,
+        "note": "no overlapping legs on key",
+        "base_closed": 3182,
+        "inv_closed": 47
+      }
+    }
+  ],
+  "base_parquet": "/Users/pbearlives442/Projects/conviction-oi-indicator/out/mci_clv0/through_hvn/brt_L20/edges.parquet"
+}

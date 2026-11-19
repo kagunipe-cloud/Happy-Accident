@@ -53,11 +53,12 @@ from mci_stitched_fast import formation_zones_for_session  # noqa: E402
 from mci_runner import run_mci_append  # noqa: E402
 from session_volume import baselines_for_day, load_contracts_series  # noqa: E402
 from stitch_chain import IncrementalTape, list_session_dirs  # noqa: E402
+from through_hvn import advance_tracks as through_hvn_advance, freeze_at_break as through_hvn_freeze  # noqa: E402
 
 MAX_GAP_DAYS = 5
 NO_REVISIT = np.iinfo(np.int64).max
 
-UNTOUCHED, BROKEN, REVISITED = 0, 1, 2
+UNTOUCHED, BROKEN, REVISITED, DEAD = 0, 1, 2, 3
 UP, DOWN = 0, 1
 
 
@@ -98,7 +99,9 @@ NEIGHBOR_MODES = ("price", "sorted")
 #   first:   the first return into the zone after the break is the entry: up break -> buy, down
 #            break -> sell. A zone is tested at that first return, and only zones that have broken
 #            sit on the stop/target ladder.
-REVISIT_MODES = ("reclaim", "first")
+#   through_hvn: down break — up through, down through, short at frozen formation HVN (geo_marks).
+#   through_hvn_inv: same FSM; same neighbor pick as through_hvn; side + edge brackets inverted.
+REVISIT_MODES = ("reclaim", "first", "through_hvn", "through_hvn_inv")
 
 
 def load_session_instruments(sdir: Path) -> np.ndarray:
@@ -194,6 +197,13 @@ class ZoneBook:
         self.t_exc_end = np.zeros(0, dtype=np.int64)
         self.t_rev = np.zeros(0, dtype=np.int64)
         self.t_break_si = np.zeros(0, dtype=np.int64)
+        self.t_hvn = np.zeros(0, dtype=np.int64)
+        self.t_phase = np.full(0, -1, dtype=np.int8)
+        self.t_scan_i = np.zeros(0, dtype=np.int64)
+        self.t_nbr_lo = np.full(0, -1, dtype=np.int64)
+        self.t_nbr_hi = np.full(0, -1, dtype=np.int64)
+        self.t_in_traverse = np.zeros(0, dtype=np.int8)
+        self.t_watch_nbr = np.zeros(0, dtype=np.int8)
         self.books: dict[tuple[int, int], Book] = {
             (lb, f): Book([], [], [], []) for lb in self.lookbacks for f in self.floors
         }
@@ -389,6 +399,13 @@ class ZoneBook:
         self.t_exc_end = np.concatenate([self.t_exc_end, np.full(k, -1, dtype=np.int64)])
         self.t_rev = np.concatenate([self.t_rev, np.full(k, NO_REVISIT, dtype=np.int64)])
         self.t_break_si = np.concatenate([self.t_break_si, np.full(k, -1, dtype=np.int64)])
+        self.t_hvn = np.concatenate([self.t_hvn, np.zeros(k, dtype=np.int64)])
+        self.t_phase = np.concatenate([self.t_phase, np.full(k, -1, dtype=np.int8)])
+        self.t_scan_i = np.concatenate([self.t_scan_i, np.zeros(k, dtype=np.int64)])
+        self.t_nbr_lo = np.concatenate([self.t_nbr_lo, np.full(k, -1, dtype=np.int64)])
+        self.t_nbr_hi = np.concatenate([self.t_nbr_hi, np.full(k, -1, dtype=np.int64)])
+        self.t_in_traverse = np.concatenate([self.t_in_traverse, np.zeros(k, dtype=np.int8)])
+        self.t_watch_nbr = np.concatenate([self.t_watch_nbr, np.zeros(k, dtype=np.int8)])
         return list(range(n0, n0 + k))
 
     # ---- break / revisit on today's prints --------------------------------------------------
@@ -417,6 +434,53 @@ class ZoneBook:
                     self.t_cdn[t] += int(dn[-1])
                 continue
             self.t_break_si[t] = si
+            if self._through_hvn_mode():
+                down = int(self.t_exc[t]) == DOWN
+                nlo, nhi = self._through_hvn_neighbor_band(gid, down, int(self.t_exc_end[t]))
+                through_hvn_freeze(
+                    t=t,
+                    gid=gid,
+                    geo_lo=self.geo_lo,
+                    geo_hi=self.geo_hi,
+                    geo_marks=self.geo_marks,
+                    exc_end=int(self.t_exc_end[t]),
+                    t_hvn=self.t_hvn,
+                    t_phase=self.t_phase,
+                    t_scan_i=self.t_scan_i,
+                    t_nbr_lo=self.t_nbr_lo,
+                    t_nbr_hi=self.t_nbr_hi,
+                    t_in_traverse=self.t_in_traverse,
+                    nbr_lo=nlo,
+                    nbr_hi=nhi,
+                )
+
+    def _through_hvn_neighbor_band(self, gid: int, down_break: bool, rev: int) -> tuple[int, int]:
+        """Adjacent ladder band on the exit side of phase A (for neighbor-kill watch)."""
+        lb = self.lookbacks[0]
+        f = 30 if 30 in self.floors else self.floors[-1]
+        book = self.books.get((lb, f))
+        if not book or gid not in book.gid:
+            return -1, -1
+        j = book.gid.index(gid)
+        geo_lo = np.asarray(self.geo_lo, dtype=np.int64)
+        geo_hi = np.asarray(self.geo_hi, dtype=np.int64)
+        geo_fe = np.asarray(self.geo_fe, dtype=np.int64)
+        geo_si = np.asarray(self.geo_si, dtype=np.int64)
+        gids = np.asarray(book.gid, dtype=np.int64)
+        lo_n, hi_n = geo_lo[gids], geo_hi[gids]
+        fe_n, osi_n = geo_fe[gids], geo_si[gids]
+        order = np.lexsort((osi_n, hi_n, lo_n))
+        pos_of = np.empty(len(order), dtype=np.int64)
+        pos_of[order] = np.arange(len(order))
+        live = (fe_n <= rev) & np.ones(len(gids), dtype=bool)
+        live[j] = True
+        pair = self._sorted_neighbors(live, order, pos_of, j, lo_n, hi_n, osi_n, long=True)
+        if not pair:
+            return -1, -1
+        dn_j, up_j = pair
+        if down_break:
+            return int(lo_n[up_j]), int(hi_n[up_j])
+        return int(lo_n[dn_j]), int(hi_n[dn_j])
 
     def advance(self, si: int, new_tids: list[int]) -> None:
         s0, s1 = self.tape.segments[-1][1], self.tape.segments[-1][2]
@@ -436,29 +500,61 @@ class ZoneBook:
         old = np.flatnonzero((self.t_state == UNTOUCHED) & ~new_mask)
         if len(old):
             dp = self.tape.p[s0:s1]
-            base = int(dp.min())
-            w = np.bincount(dp - base, weights=self.tape.sz[s0:s1]).round().astype(np.int64)
-            cw = np.cumsum(w)
-            total = int(cw[-1])
-            lo = np.asarray(self.geo_lo, dtype=np.int64)[self.t_gid[old]]
-            hi = np.asarray(self.geo_hi, dtype=np.int64)[self.t_gid[old]]
-            bi = lo - base - 1
-            below = np.where(bi < 0, 0, cw[np.clip(bi, 0, len(cw) - 1)])
-            ai = hi - base
-            above = np.where(ai < 0, total, total - cw[np.clip(ai, 0, len(cw) - 1)])
-            T = self.t_T[old]
-            cand = (self.t_cup[old] + above >= T) | (self.t_cdn[old] + below >= T)
-            quiet = old[~cand]
-            self.t_cup[quiet] += above[~cand]
-            self.t_cdn[quiet] += below[~cand]
-            hot = old[cand]
-            if len(hot):
-                g = self.t_gid[hot]
-                order = np.argsort(g, kind="stable")
-                g, hot = g[order], hot[order]
-                cuts = np.flatnonzero(np.diff(g)) + 1
-                for grp in np.split(hot, cuts):
-                    self._break_scan(grp, s0, s1, si)
+            if len(dp):
+                min_p, max_p = int(dp.min()), int(dp.max())
+                lo_a = np.asarray(self.geo_lo, dtype=np.int64)[self.t_gid[old]]
+                hi_a = np.asarray(self.geo_hi, dtype=np.int64)[self.t_gid[old]]
+                # Skip bands where every print is inside [lo, hi] (no strict outside volume today).
+                # Bands fully below or above the session still accrue break volume and must stay hot.
+                old = old[(min_p < lo_a) | (max_p > hi_a)]
+            if len(old) and len(dp):
+                base = int(dp.min())
+                w = np.bincount(dp - base, weights=self.tape.sz[s0:s1]).round().astype(np.int64)
+                cw = np.cumsum(w)
+                total = int(cw[-1])
+                lo = np.asarray(self.geo_lo, dtype=np.int64)[self.t_gid[old]]
+                hi = np.asarray(self.geo_hi, dtype=np.int64)[self.t_gid[old]]
+                bi = lo - base - 1
+                below = np.where(bi < 0, 0, cw[np.clip(bi, 0, len(cw) - 1)])
+                ai = hi - base
+                above = np.where(ai < 0, total, total - cw[np.clip(ai, 0, len(cw) - 1)])
+                T = self.t_T[old]
+                cand = (self.t_cup[old] + above >= T) | (self.t_cdn[old] + below >= T)
+                quiet = old[~cand]
+                self.t_cup[quiet] += above[~cand]
+                self.t_cdn[quiet] += below[~cand]
+                hot = old[cand]
+                if len(hot):
+                    g = self.t_gid[hot]
+                    order = np.argsort(g, kind="stable")
+                    g, hot = g[order], hot[order]
+                    cuts = np.flatnonzero(np.diff(g)) + 1
+                    for grp in np.split(hot, cuts):
+                        self._break_scan(grp, s0, s1, si)
+
+        if self._through_hvn_mode():
+            dp = self.tape.p[s0:s1]
+            through_hvn_advance(
+                p=self.tape.p,
+                t_gid=self.t_gid,
+                geo_lo=self.geo_lo,
+                geo_hi=self.geo_hi,
+                t_state=self.t_state,
+                t_exc=self.t_exc,
+                t_rev=self.t_rev,
+                t_phase=self.t_phase,
+                t_hvn=self.t_hvn,
+                t_scan_i=self.t_scan_i,
+                t_nbr_lo=self.t_nbr_lo,
+                t_nbr_hi=self.t_nbr_hi,
+                t_in_traverse=self.t_in_traverse,
+                t_watch_nbr=self.t_watch_nbr,
+                i0=s0,
+                i1=s1,
+                min_p=int(dp.min()) if len(dp) else None,
+                max_p=int(dp.max()) if len(dp) else None,
+            )
+            return
 
         # Broken tracks: first paired revisit on today's prints.
         brk = np.flatnonzero(self.t_state == BROKEN)
@@ -532,13 +628,45 @@ class ZoneBook:
         """
         t = book_tids[:, k]
         live = self.t_rev[t] >= rev
-        if self.revisit == "first":
+        if self.revisit in ("first", "through_hvn", "through_hvn_inv"):
             live &= (self.t_state[t] != UNTOUCHED) & (self.t_exc_end[t] < rev)
         return live
 
-    def is_long(self, t: int) -> bool:
+    def _through_hvn_mode(self) -> bool:
+        return self.revisit in ("through_hvn", "through_hvn_inv")
+
+    def _through_hvn_base_long(self, t: int) -> bool:
         down = self.t_exc[t] == DOWN
         return bool(down) if self.revisit == "reclaim" else not bool(down)
+
+    def is_long(self, t: int) -> bool:
+        """Trade side at entry (through_hvn_inv = opposite of through_hvn)."""
+        long = self._through_hvn_base_long(t)
+        if self.revisit == "through_hvn_inv":
+            long = not long
+        return long
+
+    def neighbor_long_for_entry(self, t: int) -> bool:
+        """Stop/target zone pick: inv uses through_hvn ladder pick; placement uses is_long()."""
+        if self.revisit == "through_hvn_inv":
+            return self._through_hvn_base_long(t)
+        return self.is_long(t)
+
+    @staticmethod
+    def _through_hvn_edge_ticks(long: bool, slo: int, shi: int, tlo: int, thi: int) -> tuple[int, int]:
+        """stop_target=edges: one tick past stop far edge / target near edge (matches legs_from_stop_target)."""
+        if long:
+            return slo - 1, tlo + 1
+        return shi + 1, thi - 1
+
+    def _through_hvn_bracket_ticks(
+        self, t: int, long: bool, slo: int, shi: int, tlo: int, thi: int
+    ) -> tuple[int, int]:
+        if self.revisit == "through_hvn_inv":
+            base_long = self._through_hvn_base_long(t)
+            stop_b, tgt_b = self._through_hvn_edge_ticks(base_long, slo, shi, tlo, thi)
+            return tgt_b, stop_b
+        return self._through_hvn_edge_ticks(long, slo, shi, tlo, thi)
 
     def _ladder_floor_pct(self, entry_floor_pct: int) -> int:
         if self.ladder_floor_offset <= 0:
@@ -606,12 +734,16 @@ class ZoneBook:
             pos_of[order] = np.arange(len(order))
             for j, k in zip(hit_j.tolist(), hit_k.tolist()):
                 gid = int(gids[j])
-                marks = self.geo_marks[gid]
-                if len(marks) < 2:
-                    continue
                 t = int(tids[j, k])
+                if self._through_hvn_mode():
+                    marks = [int(self.t_hvn[t]), int(self.t_hvn[t])]
+                else:
+                    marks = self.geo_marks[gid]
+                    if len(marks) < 2:
+                        continue
                 rev = int(self.t_rev[t])
                 long = self.is_long(t)
+                pick_long = self.neighbor_long_for_entry(t)
                 origin = self.sessions[int(osi[j])].name
                 brk_si = int(self.t_break_si[t])
                 elo, ehi = int(lo[j]), int(hi[j])
@@ -644,6 +776,7 @@ class ZoneBook:
                             stop_tick=stop_tick,
                             target_tick=target_tick,
                             only_leg=leg,
+                            through_fill=self._through_hvn_mode(),
                         )
                         self.legs_placed += len(legs)
                         self._ingest(legs, (lb, self.break_pcts[k]))
@@ -660,9 +793,10 @@ class ZoneBook:
                     pos_of_n,
                     gids_n,
                 ) = self._neighbor_ladder_arrays(lb, f, book, j, gid, k, rev, geo_lo, geo_hi, geo_fe, geo_si)
-                self.legs_attempted += 2
+                n_legs = 1 if self._through_hvn_mode() else 2
+                self.legs_attempted += n_legs
                 if self.neighbors == "sorted":
-                    pair = self._sorted_neighbors(live_n, order_n, pos_of_n, j_n, lo_n, hi_n, osi_n, long)
+                    pair = self._sorted_neighbors(live_n, order_n, pos_of_n, j_n, lo_n, hi_n, osi_n, pick_long)
                     if pair:
                         s_j, t_j = pair
                         choices = [
@@ -681,13 +815,14 @@ class ZoneBook:
                 else:
                     live_n[j_n] = False
                     choices = []
-                    for leg, mk in enumerate(marks[:2], start=1):
+                    leg_marks = marks[:1] if self._through_hvn_mode() else marks[:2]
+                    for leg, mk in enumerate(leg_marks, start=1):
                         if self.ladder_stack_levels:
-                            picked = self._price_neighbors_stack_levels(live_n, lo_n, hi_n, j_n, long)
+                            picked = self._price_neighbors_stack_levels(live_n, lo_n, hi_n, j_n, pick_long)
                             if picked:
                                 choices.append((leg, *picked))
                         else:
-                            pair = self._price_neighbors(live_n, lo_n, hi_n, osi_n, mk, long)
+                            pair = self._price_neighbors(live_n, lo_n, hi_n, osi_n, mk, pick_long)
                             if pair:
                                 s_j, t_j = pair
                                 choices.append(
@@ -702,9 +837,14 @@ class ZoneBook:
                                     )
                                 )
                 for only_leg, stop_j, tgt_j, slo, shi, tlo, thi in choices:
-                    stop_tick, target_tick = self.place_stop_target(
-                        long, int(gids_n[stop_j]), int(gids_n[tgt_j])
-                    )
+                    if self._through_hvn_mode() and self.stop_target == "edges":
+                        stop_tick, target_tick = self._through_hvn_bracket_ticks(
+                            t, long, slo, shi, tlo, thi
+                        )
+                    else:
+                        stop_tick, target_tick = self.place_stop_target(
+                            long, int(gids_n[stop_j]), int(gids_n[tgt_j])
+                        )
                     legs = legs_from_stop_target(
                         chain.p,
                         stop_row=SimpleNamespace(lo=slo, hi=shi),
@@ -728,6 +868,7 @@ class ZoneBook:
                         stop_tick=stop_tick,
                         target_tick=target_tick,
                         only_leg=only_leg,
+                        through_fill=True,
                     )
                     self.legs_placed += len(legs)
                     self._ingest(legs, (lb, self.break_pcts[k]))
@@ -885,6 +1026,9 @@ class ZoneBook:
             self.trades_today(si)
             nleg = sum(len(v) for v in self.results.values())
             live = int((self.t_state != REVISITED).sum())
+            n_broken = int((self.t_state == BROKEN).sum())
+            n_untouched = int((self.t_state == UNTOUCHED).sum())
+            n_dead = int((self.t_state == DEAD).sum())
             write_sweep_progress(
                 phase="sessions",
                 session_i=si + 1,
@@ -892,11 +1036,16 @@ class ZoneBook:
                 session_name=sdir.name,
                 pending=live,
                 legs_total=nleg,
-                extra={"engine": "zone_book"},
+                extra={
+                    "engine": "zone_book",
+                    "broken": n_broken,
+                    "untouched": n_untouched,
+                    "dead": n_dead,
+                },
             )
             print(
                 f"  [{si + 1}/{n}] {sdir.name} live_tracks={live} "
-                f"broken={int((self.t_state == BROKEN).sum())} legs_total={nleg}",
+                f"broken={n_broken} legs_total={nleg}",
                 flush=True,
             )
         self._flush_open()

@@ -1,0 +1,10 @@
+{
+  "edges": {
+    "legs": 51,
+    "legs_attempted": 58,
+    "legs_placed": 51,
+    "placed_pct": 87.9,
+    "seconds": 53868.3,
+    "max_sessions": 30
+  }
+}

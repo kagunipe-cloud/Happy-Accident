@@ -1,0 +1,18 @@
+{
+  "phase": "sessions",
+  "session_i": 26,
+  "session_total": 26,
+  "session": "2019-11-07",
+  "pending": 1512,
+  "legs_total": 47,
+  "stack_floor_offset": 0,
+  "multi_session_entry_book": true,
+  "efficient_entry_registry": true,
+  "pct_done": 1.0,
+  "elapsed_sec": 3557.2,
+  "updated_at": "2026-11-15T20:29:46.337184+00:00",
+  "engine": "zone_book",
+  "broken": 1261,
+  "untouched": 247,
+  "dead": 4
+}

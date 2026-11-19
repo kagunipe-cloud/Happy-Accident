@@ -1,0 +1,75 @@
+{
+  "parquet": "/Users/pbearlives442/Projects/conviction-oi-indicator/Happy_Accident/results/slice_30/edges.parquet",
+  "flip_pnl": false,
+  "filter": "closed win/loss lookback=20",
+  "zones": [
+    5
+  ],
+  "breaks": [
+    5,
+    10,
+    15,
+    20,
+    30,
+    40,
+    50
+  ],
+  "cells": [
+    {
+      "zone": 5,
+      "break": 5,
+      "n": 7,
+      "e": 10.0,
+      "pf": null,
+      "win": 100.0
+    },
+    {
+      "zone": 5,
+      "break": 10,
+      "n": 8,
+      "e": 10.0,
+      "pf": null,
+      "win": 100.0
+    },
+    {
+      "zone": 5,
+      "break": 15,
+      "n": 8,
+      "e": 10.0,
+      "pf": null,
+      "win": 100.0
+    },
+    {
+      "zone": 5,
+      "break": 20,
+      "n": 7,
+      "e": 10.0,
+      "pf": null,
+      "win": 100.0
+    },
+    {
+      "zone": 5,
+      "break": 30,
+      "n": 7,
+      "e": 10.0,
+      "pf": null,
+      "win": 100.0
+    },
+    {
+      "zone": 5,
+      "break": 40,
+      "n": 7,
+      "e": 10.0,
+      "pf": null,
+      "win": 100.0
+    },
+    {
+      "zone": 5,
+      "break": 50,
+      "n": 7,
+      "e": 10.0,
+      "pf": null,
+      "win": 100.0
+    }
+  ]
+}
