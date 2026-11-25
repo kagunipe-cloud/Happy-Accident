@@ -1,0 +1,27 @@
+{
+  "slice": {
+    "from_session": "2018-04-02",
+    "through_session": "2019-11-15",
+    "sessions": 32
+  },
+  "baseline": {
+    "structural_cut": 0,
+    "closed_legs": 58,
+    "run_stats": "out/experiments/formation_cut/2019summer/baseline/run_stats.json"
+  },
+  "candidate": {
+    "structural_cut": 1,
+    "structural_session_lookback": 120,
+    "closed_legs": 58,
+    "run_stats": "out/experiments/formation_cut/2019summer/candidate/run_stats.json"
+  },
+  "compare": {
+    "only_baseline_keys": 0,
+    "only_candidate_keys": 0,
+    "matched_keys": 58,
+    "pnl_identical_on_matched": true,
+    "pass_strict": true
+  },
+  "recorded": "2026-11-25",
+  "note": "Leg invariance on slice; forward warm uses STRUCTURAL_CUT=1 for speed at scale."
+}

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import subprocess
 import sys
 import time
 from dataclasses import dataclass
@@ -50,8 +51,18 @@ from backtest_revisit_stitched import (  # noqa: E402
 )
 from mci_stitched import process_session_append  # noqa: E402
 from mci_stitched_fast import formation_zones_for_session  # noqa: E402
-from mci_runner import run_mci_append  # noqa: E402
+from mci_runner import (  # noqa: E402
+    read_state_carries,
+    run_mci_append,
+    write_state_carries,
+)
 from session_volume import baselines_for_day, load_contracts_series  # noqa: E402
+from structural_formation import (  # noqa: E402
+    compute_print_floor,
+    filter_formation_state,
+    filter_open_stretches,
+    structural_cut_enabled,
+)
 from stitch_chain import IncrementalTape, list_session_dirs  # noqa: E402
 from through_hvn import advance_tracks as through_hvn_advance, freeze_at_break as through_hvn_freeze  # noqa: E402
 
@@ -155,8 +166,13 @@ class ZoneBook:
         if stitched_formation_engine not in ("fast", "append"):
             raise ValueError("stitched_formation_engine must be 'fast' or 'append'")
         self.stitched_formation_engine = stitched_formation_engine
+        self.structural_formation_cut = structural_cut_enabled()
         self._open_stretches: list = []
-        self._stitch_work = HERE / "_stitch_mci_work"
+        import os
+
+        self._stitch_work = Path(
+            os.environ.get("STITCH_MCI_WORK", str(HERE / "_stitch_mci_work"))
+        )
         self.roll_offset = 0
         self.roll_events: list[dict] = []
         self._session_offsets: np.ndarray | None = None
@@ -209,6 +225,7 @@ class ZoneBook:
         }
         self._open_stretches = []
         self._roll_shift = None
+        self._stitch_work.mkdir(parents=True, exist_ok=True)
         state = self._stitch_work / "state.bin"
         if state.is_file():
             state.unlink()
@@ -307,11 +324,75 @@ class ZoneBook:
                     import struct
 
                     with state_path.open("rb") as f:
-                        n_carries = struct.unpack("i", f.read(4))[0]
+                        n_carries = struct.unpack("<i", f.read(4))[0]
+                    if n_carries > 500_000:
+                        state_path.unlink(missing_ok=True)
+                        n_carries = 0
+                print_floor = 0
+                active_lo = active_hi = 0
+                if self.structural_formation_cut:
+                    print_floor, active_lo, active_hi = compute_print_floor(
+                        si, self.tape.segments, self.tape.p
+                    )
+                    before, after = filter_formation_state(
+                        state_path,
+                        print_floor=print_floor,
+                        active_lo=active_lo,
+                        active_hi=active_hi,
+                    )
+                    if before != after:
+                        n_carries = after
+                    self._open_stretches = filter_open_stretches(
+                        self._open_stretches,
+                        print_floor=print_floor,
+                        active_lo=active_lo,
+                        active_hi=active_hi,
+                    )
                 print(
-                    f"    formation mci_append si={si} prints [{s0},{s1}) carries={n_carries} …",
+                    f"    formation mci_append si={si} prints [{s0},{s1}) carries={n_carries}"
+                    f"{f' floor={print_floor}' if print_floor else ''} …",
                     flush=True,
                 )
+                pre_state = (
+                    state_path.read_bytes()
+                    if state_path.is_file()
+                    else None
+                )
+
+                def _python_formation_fallback(exc: BaseException) -> pd.DataFrame:
+                    print(f"    formation mci_append failed ({exc}); python fallback …", flush=True)
+                    if pre_state is not None:
+                        state_path.write_bytes(pre_state)
+                    open_carries = (
+                        read_state_carries(state_path)
+                        if state_path.is_file()
+                        else list(self._open_stretches)
+                    )
+                    res = process_session_append(
+                        self.tape.p,
+                        self.tape.sz,
+                        int(s0),
+                        int(s1),
+                        open_carries,
+                    )
+                    write_state_carries(state_path, res.open_carries)
+                    self._open_stretches = res.open_carries
+                    self._last_formation_zones = res.zones
+                    if not res.zones:
+                        return pd.DataFrame(columns=["a", "b", "lo", "hi", "done"])
+                    return pd.DataFrame(
+                        [
+                            {
+                                "a": z.a,
+                                "b": z.b,
+                                "lo": z.lo,
+                                "hi": z.hi,
+                                "done": z.done,
+                            }
+                            for z in res.zones
+                        ]
+                    )
+
                 try:
                     z_all = run_mci_append(
                         self.tape.p,
@@ -321,28 +402,10 @@ class ZoneBook:
                         s1=int(s1),
                         b_min=int(s0),
                         b_max=int(s1),
+                        print_floor=int(print_floor),
                     )
-                except FileNotFoundError:
-                    res = process_session_append(
-                        self.tape.p, self.tape.sz, int(s0), int(s1), self._open_stretches
-                    )
-                    self._open_stretches = res.open_carries
-                    self._last_formation_zones = res.zones
-                    if res.zones:
-                        z_all = pd.DataFrame(
-                            [
-                                {
-                                    "a": z.a,
-                                    "b": z.b,
-                                    "lo": z.lo,
-                                    "hi": z.hi,
-                                    "done": z.done,
-                                }
-                                for z in res.zones
-                            ]
-                        )
-                    else:
-                        z_all = pd.DataFrame(columns=["a", "b", "lo", "hi", "done"])
+                except (FileNotFoundError, subprocess.CalledProcessError, pd.errors.ParserError) as exc:
+                    z_all = _python_formation_fallback(exc)
             self._last_formation_zones = [
                 SimpleNamespace(
                     a=int(row["a"]),
@@ -1011,6 +1074,12 @@ class ZoneBook:
     # ---- driver ------------------------------------------------------------------------------
 
     def run(self) -> dict[tuple[int, int], list[TradeResult]]:
+        import shutil
+
+        if self._stitch_work.is_dir():
+            shutil.rmtree(self._stitch_work, ignore_errors=True)
+        self._stitch_work.mkdir(parents=True, exist_ok=True)
+        self._open_stretches = []
         n = len(self.sessions)
         write_sweep_progress(phase="sessions", session_total=n, extra={"engine": "zone_book"})
         for si, sdir in enumerate(self.sessions):

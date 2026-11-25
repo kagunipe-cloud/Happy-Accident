@@ -1,0 +1,23 @@
+{
+  "frozen_on": "2026-11-21",
+  "product": "through_hvn_inv",
+  "freeze_entry_lte": "2026-10-30",
+  "forward_oos": {
+    "closed_legs": 179,
+    "win_pct": 0.0,
+    "pnl_usd": -13840,
+    "entry_sessions": [
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-18"
+    ]
+  },
+  "tape": "Sep 1 2026 warm-up through Nov 18, formation fast"
+}

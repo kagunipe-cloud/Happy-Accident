@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Run edges + through_hvn revisit (smoke or full book).
 
+Happy Accident (product): --revisit through_hvn_inv + --formation-engine append
+  → export mirror_df; see Happy_Accident/NAMING.md
+
   .venv/bin/python3 acceptance_zones_locator/run_through_hvn.py --max-sessions 80
   .venv/bin/python3 acceptance_zones_locator/run_through_hvn.py --roll-adjust --out out/mci_clv0/through_hvn/brt_L20
+  .venv/bin/python3 acceptance_zones_locator/run_through_hvn.py --from-session 2026-09-01 --through-session 2026-11-18
 """
 from __future__ import annotations
 
@@ -33,6 +37,8 @@ def main() -> int:
     ap.add_argument("--neighbors", choices=("price", "sorted"), default="price")
     ap.add_argument("--roll-adjust", action="store_true")
     ap.add_argument("--max-sessions", type=int, default=0, help="0 = all sessions")
+    ap.add_argument("--from-session", default="", help="first session YYYY-MM-DD (warm-up start)")
+    ap.add_argument("--through-session", default="", help="last session YYYY-MM-DD inclusive")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--revisit", choices=REVISIT_MODES, default="through_hvn")
     ap.add_argument(
@@ -46,11 +52,21 @@ def main() -> int:
     # Green book = same red engine run, flip rows at export (identical leg set).
     engine_revisit = "through_hvn" if export_revisit == "through_hvn_inv" else export_revisit
     sessions = list_session_dirs(MCI_OUT / "sessions")
+    if args.from_session:
+        sessions = [s for s in sessions if s.name >= args.from_session]
+    if args.through_session:
+        sessions = [s for s in sessions if s.name <= args.through_session]
     if args.max_sessions:
         sessions = sessions[: args.max_sessions]
+    if not sessions:
+        ap.error("no sessions after date filters")
     sub = "through_hvn_inv" if export_revisit == "through_hvn_inv" else "through_hvn"
     args.out = args.out or (MCI_OUT / sub / ("smoke" if args.max_sessions else "brt_L20"))
     args.out.mkdir(parents=True, exist_ok=True)
+    # Isolated mci work dir (never share acceptance_zones_locator/_stitch_mci_work across processes).
+    import os
+
+    os.environ["STITCH_MCI_WORK"] = str((args.out.resolve() / "_stitch_mci_work"))
     set_sweep_progress_file(args.out / "sweep_progress.json")
     t0 = time.time()
     book = ZoneBook(
@@ -64,9 +80,11 @@ def main() -> int:
         roll_adjust=args.roll_adjust,
         stitched_formation_engine=args.formation_engine,
     )
+    struct = os.environ.get("STRUCTURAL_CUT", "0")
     print(
         f"{export_revisit} engine={engine_revisit} sessions={len(sessions)} "
-        f"neighbors={args.neighbors} roll={args.roll_adjust} formation={args.formation_engine}",
+        f"neighbors={args.neighbors} roll={args.roll_adjust} formation={args.formation_engine} "
+        f"structural_cut={struct}",
         flush=True,
     )
     res = book.run()

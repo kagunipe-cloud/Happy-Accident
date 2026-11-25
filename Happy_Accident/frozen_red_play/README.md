@@ -1,4 +1,8 @@
-# Frozen red play (Nov 13 `brt_L20`)
+# Frozen red play (Nov 13 `brt_L20`) — mirror jig
+
+**Not Happy Accident.** This folder is the frozen **red** (`through_hvn`) play used to build and verify the ship book.
+
+**Happy Accident (product):** `Happy_Accident/results/mirrored_from_nov13/edges.parquet` — see `../FROZEN.md`.
 
 **Canonical red book (do not re-derive for flip):**  
 `out/mci_clv0/through_hvn/brt_L20/edges.parquet` — 165,568 legs, `run_stats.json`.
@@ -17,9 +21,9 @@ Live runners live in `acceptance_zones_locator/`; use the CLI below.
   --out out/mci_clv0/through_hvn/brt_L20
 ```
 
-## Green play = red play + **only** these deltas
+## Happy Accident = red play + **only** these deltas
 
-See [MIRROR_DELTA.md](MIRROR_DELTA.md). Same command with `--revisit through_hvn_inv`.
+See [MIRROR_DELTA.md](MIRROR_DELTA.md). Same command with `--revisit through_hvn_inv` (Happy Accident export).
 
 Formation, breaks, zones, FSM, neighbor **pick**, through-fill — **identical**.
 

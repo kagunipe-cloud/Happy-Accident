@@ -1,0 +1,123 @@
+{
+  "product": "Happy Accident",
+  "role": "frozen_ship_source",
+  "frozen_on": "2026-11-25T20:13:58Z",
+  "git_head": "460dd68f3694b12ff4d30f3fadd09c5b48639aa8",
+  "note": "Canonical green / through_hvn_inv + append. Warm replay: STRUCTURAL_CUT=1. Compile mci_append from mci_append.c. Red jig: ../frozen_red_play/",
+  "files": [
+    {
+      "source": "Happy_Accident/SPEC.md",
+      "frozen": "SPEC.md",
+      "sha256": "69913bd4c43a9e11ef1d05c0aa463f23cc8094ccbd88b92f1c5713aefb4bfc11",
+      "bytes": 2153
+    },
+    {
+      "source": "Happy_Accident/scripts/mirror_leg.py",
+      "frozen": "scripts/mirror_leg.py",
+      "sha256": "a03d2945d2497366c60df2437543b04ec9237cf937611972ec8a42564631cad7",
+      "bytes": 1331
+    },
+    {
+      "source": "Happy_Accident/scripts/mirror_base_book.py",
+      "frozen": "scripts/mirror_base_book.py",
+      "sha256": "0bad7756e72017de31eefdf5022ef9f2ed0abba9c68d116f59864160e953efad",
+      "bytes": 1825
+    },
+    {
+      "source": "Happy_Accident/scripts/verify_frozen_mirror.py",
+      "frozen": "scripts/verify_frozen_mirror.py",
+      "sha256": "a19d25774748a3e268de8ba211b7e6cafe6fa2aba2b2550dc99bbc487ed07da8",
+      "bytes": 1435
+    },
+    {
+      "source": "Happy_Accident/scripts/inv_parity_lib.py",
+      "frozen": "scripts/inv_parity_lib.py",
+      "sha256": "f245445ac726ba57f7e825e48f5ad2e808fff210e37c1031aa5152f2d8eca03f",
+      "bytes": 4628
+    },
+    {
+      "source": "Happy_Accident/scripts/mirror_check.py",
+      "frozen": "scripts/mirror_check.py",
+      "sha256": "6043b141feb224f45493bb4abc1d7d619966bd8dcf48d09ad01bbed3a73c6183",
+      "bytes": 5287
+    },
+    {
+      "source": "acceptance_zones_locator/run_through_hvn.py",
+      "frozen": "acceptance_zones_locator/run_through_hvn.py",
+      "sha256": "82cd551846513f7e11ab3045e7eaa1da205c8389417b917378ecc0f2af0279d7",
+      "bytes": 4863
+    },
+    {
+      "source": "acceptance_zones_locator/through_hvn.py",
+      "frozen": "acceptance_zones_locator/through_hvn.py",
+      "sha256": "06916216ed5a58615a8fcbb8d06a4498d36e431c98ee2ec6a799f11a14ddc5fe",
+      "bytes": 7170
+    },
+    {
+      "source": "acceptance_zones_locator/zone_book.py",
+      "frozen": "acceptance_zones_locator/zone_book.py",
+      "sha256": "61297f32e554a5085704767a4898191a84ce882d2d3499944620b68d38ddfc5b",
+      "bytes": 52901
+    },
+    {
+      "source": "acceptance_zones_locator/structural_formation.py",
+      "frozen": "acceptance_zones_locator/structural_formation.py",
+      "sha256": "684f101549d7475fa27da779db23f1f22be81a635c904221e6642cc7ff81c24c",
+      "bytes": 3165
+    },
+    {
+      "source": "acceptance_zones_locator/mci_runner.py",
+      "frozen": "acceptance_zones_locator/mci_runner.py",
+      "sha256": "eff6b7337a9776d2baf43452cf824cf95e2b2a693f59434747c3d7008479bdcb",
+      "bytes": 5797
+    },
+    {
+      "source": "acceptance_zones_locator/mci_stitched.py",
+      "frozen": "acceptance_zones_locator/mci_stitched.py",
+      "sha256": "0db6d0f4eeaa09ff57b9b216ad6ca0f24f18bc297cf362f7eea793db093be8ba",
+      "bytes": 3408
+    },
+    {
+      "source": "acceptance_zones_locator/mci_append.c",
+      "frozen": "acceptance_zones_locator/mci_append.c",
+      "sha256": "ea7fd1d0db6b1236cc28c43074c61834b8ba26afcd869b654967b2601c3f517f",
+      "bytes": 5930
+    },
+    {
+      "source": "acceptance_zones_locator/backtest_revisit.py",
+      "frozen": "acceptance_zones_locator/backtest_revisit.py",
+      "sha256": "9093aea3a9ad34b217f677c50e80d89429331844f3f8e49bd160dda417f347ee",
+      "bytes": 48334
+    },
+    {
+      "source": "acceptance_zones_locator/trade_export.py",
+      "frozen": "acceptance_zones_locator/trade_export.py",
+      "sha256": "4f73ae0140ee772fd97db09996663255d4f8b13b02c4a84351b23a125a50654b",
+      "bytes": 2688
+    },
+    {
+      "source": "Happy_Accident/scripts/compare_formation_slice.py",
+      "frozen": "scripts/compare_formation_slice.py",
+      "sha256": "7e9e7118624344bfdc772ebf9763b2e3fd841baa34adcd99212c84e9173f1013",
+      "bytes": 1655
+    },
+    {
+      "source": "Happy_Accident/scripts/run_formation_cut_parity.sh",
+      "frozen": "scripts/run_formation_cut_parity.sh",
+      "sha256": "ce42f0c4c948c10cdb7c381827d5934b9f479f00dec3c241593b434a6e27380f",
+      "bytes": 1451
+    },
+    {
+      "source": "Happy_Accident/ninjatrader/ThroughHvnInv.cs",
+      "frozen": "ninjatrader/ThroughHvnInv.cs",
+      "sha256": "1d06c365ac5afdeb9bb4a96678d78b1d886e836e5fb9b85feb7909c62d363cc6",
+      "bytes": 8029
+    },
+    {
+      "source": "Happy_Accident/ninjatrader/ThroughHvnBrackets.cs",
+      "frozen": "ninjatrader/ThroughHvnBrackets.cs",
+      "sha256": "ff7b5637db792dfc02732658d8507688fb6acae12f262b3ceb7b125fcd0a7041",
+      "bytes": 2047
+    }
+  ]
+}

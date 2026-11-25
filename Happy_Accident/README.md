@@ -1,7 +1,14 @@
 # Happy Accident
 
+**Product name:** *Happy Accident* — the program we trade (opposite side, swapped stop/target at the through-HVN retest).
+
+**Code names:** CLI `--revisit through_hvn_inv`; batch uses red engine + `mirror_leg.mirror_df` at export.  
+Red `through_hvn` is the parity jig, not the product — [NAMING.md](NAMING.md).  
+Frozen **ship code:** [frozen_code/](frozen_code/) (canonical green — run `scripts/verify_frozen_happy_accident_code.py`).  
+Ship book and backups: [FROZEN.md](FROZEN.md).
+
 **Hypothesis:** `through_hvn` systematic sign error — trade the **inverted side** at the same
-through-both-ways → formation-HVN retest trigger (`revisit=through_hvn_inv`).
+through-both-ways → formation-HVN retest trigger.
 
 **Full book flip of the archived red cells run (same 165,568 legs):**
 
