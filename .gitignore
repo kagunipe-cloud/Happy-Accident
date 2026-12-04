@@ -8,9 +8,10 @@ data/raw/
 out/
 .DS_Store
 
-# Happy Accident result books — keep ship parquet via explicit add
+# Happy Accident result books — keep ship + archived red via explicit add
 Happy_Accident/results/**/*.parquet
 !Happy_Accident/results/mirrored_from_nov13/edges.parquet
+!Happy_Accident/results/archived_red_nov13/edges.parquet
 Happy_Accident/results/**/run.log
 breakout_retest_v1/forward/engine_trades.parquet
 reports/zone_research_report.html

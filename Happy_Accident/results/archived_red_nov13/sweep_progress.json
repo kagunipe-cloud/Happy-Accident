@@ -1,0 +1,15 @@
+{
+  "phase": "sessions",
+  "session_i": 398,
+  "session_total": 398,
+  "session": "2026-10-30",
+  "pending": 41271,
+  "legs_total": 165493,
+  "stack_floor_offset": 0,
+  "multi_session_entry_book": true,
+  "efficient_entry_registry": true,
+  "pct_done": 1.0,
+  "elapsed_sec": 479643.7,
+  "updated_at": "2026-11-13T12:15:31.557060+00:00",
+  "engine": "zone_book"
+}
